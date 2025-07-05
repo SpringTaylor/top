@@ -1,78 +1,25 @@
-let img1, img2, img3, img4, img5, img6, img7, img8, img9, img10, img11, img12, img13, img14, img15, img16, imgT;
-let showImg2 = false, showImg3 = false, showImg4 = false, showImg5 = false, showImg6 = false;
-let showImg7 = false, showImg8 = false, showImg9 = false, showImg10 = false, showImg11 = false;
-let showImg12 = false, showImg13 = false, showImg14 = false, showImg15 = false;
-let overlayY;
-let fading = false;
-let progress = 0;
-let totalTime = 60 * 60;
-let video, video1, video3, video4, video5, video7, video8; // 新增 video8
-let showPopup = false;
+/**
+ * Thin browser entry point.
+ *
+ * The sketch implementation lives in `src/`:
+ *   src/config.js  -> `SketchConfig`  (canvas, manifest, hotspots, UI config)
+ *   src/assets.js  -> `SketchAssets`  (image/video loading and playback)
+ *   src/sketch.js  -> `SketchApp`     (state machine, pure helpers, lifecycle)
+ *
+ * `index.html` loads the modules in dependency order:
+ * config -> assets -> sketch -> this file.
+ * This file only exposes the p5.js global-mode lifecycle hooks.
+ */
+(function (global) {
+  'use strict';
 
-function preload() {
-  img1 = loadImage('2.0.png');
-  img2 = loadImage('2gh.png');
-  img3 = loadImage('2.1.png');
-  img4 = loadImage('2ac.png');
-  img5 = loadImage('2.2.png');
-  img6 = loadImage('2sg.png');
-  img7 = loadImage('2.3.png');
-  img8 = loadImage('2ms.png');
-  img9 = loadImage('2.4.png');
-  img10 = loadImage('2eb.png');
-  img11 = loadImage('2.5.png');
-  img12 = loadImage('2gs.png');
-  img13 = loadImage('2.6.png');
-  img14 = loadImage('2e.png');
-  img15 = loadImage('2.7.png');
-  img16 = loadImage('2d.png');
-  imgT = loadImage('2t.png');
+  const app = global.SketchApp;
 
-  video = createVideo('2dc.mp4'); video.hide();
-  video1 = createVideo('1.mp4'); video1.hide();
-  video3 = createVideo('3.mp4'); video3.hide();
-  video4 = createVideo('4.mp4'); video4.hide();
-  video5 = createVideo('5.mp4'); video5.hide();
-  video7 = createVideo('7.mp4'); video7.hide();
-  video8 = createVideo('8.mp4'); video8.hide(); // 加载新视频
-}
-
-function setup() {
-  createCanvas(1920, 1080);
-  background(255);
-}
-
-function draw() {
-  background(255);
-
-  if (showImg3 || showImg5 || showImg7 || showImg9 || showImg11 || showImg13 || showImg15) {
-    if (showImg3) {
-      image(img3, 0, 0, width, height);
-      displayVideoWithAspect(video1, 730, 280, 470, 500);
-    } else if (showImg5) {
-      image(img5, 0, 0, width, height);
-      displayVideoWithAspect(video8, 680, 370, 550, 410); // 显示 8.mp4
-    } else if (showImg7) {
-      image(img7, 0, 0, width, height);
-      displayVideoWithAspect(video3, 700, 300, 500, 460);
-    } else if (showImg9) {
-      image(img9, 0, 0, width, height);
-      displayVideoWithAspect(video4, 760, 380, 400, 300);
-    } else if (showImg11) {
-      image(img11, 0, 0, width, height);
-      displayVideoWithAspect(video5, 680, 320, 550, 450);
-    } else if (showImg13) {
-      image(img13, 0, 0, width, height);
-      image(video, 710, 260, 510, 554);
-    } else if (showImg15) {
-      image(img15, 0, 0, width, height);
-      displayVideoWithAspect(video7, 680, 320, 560, 440);
-    }
-
-    if (fading) {
-      image(img16, 0, overlayY, width, height);
-      overlayY += 10;
-      if (overlayY > height) fading = false;
+  if (!app) {
+    if (global.console && typeof global.console.error === 'function') {
+      global.console.error(
+        '[sketch] SketchApp is unavailable. Load src/config.js, src/assets.js and src/sketch.js before sketch.js.',
+      );
     }
   } else if (showImg2) image(img2, 0, 0, width, height);
   else if (showImg4) image(img4, 0, 0, width, height);
