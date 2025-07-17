@@ -21,32 +21,7 @@
         '[sketch] SketchApp is unavailable. Load src/config.js, src/assets.js and src/sketch.js before sketch.js.',
       );
     }
-  } else if (showImg2) image(img2, 0, 0, width, height);
-  else if (showImg4) image(img4, 0, 0, width, height);
-  else if (showImg6) image(img6, 0, 0, width, height);
-  else if (showImg8) image(img8, 0, 0, width, height);
-  else if (showImg10) image(img10, 0, 0, width, height);
-  else if (showImg12) image(img12, 0, 0, width, height);
-  else if (showImg14) image(img14, 0, 0, width, height);
-  else image(img1, 0, 0, width, height);
-
-  drawProgressBar();
-  drawEyes(1790, 40);
-
-  if (showPopup) {
-    image(imgT, 0, 0, width, height);
-  }
-}
-
-function displayVideoWithAspect(videoEl, boxX, boxY, boxW, boxH) {
-  if (videoEl.width === 0 || videoEl.height === 0) return;
-  let vidW = videoEl.width, vidH = videoEl.height;
-  let boxRatio = boxW / boxH, vidRatio = vidW / vidH;
-  let drawW, drawH;
-  if (vidRatio > boxRatio) {
-    drawW = boxW; drawH = boxW / vidRatio;
-  } else {
-    drawH = boxH; drawW = boxH * vidRatio;
+    return;
   }
   let drawX = boxX + (boxW - drawW) / 2;
   let drawY = boxY + (boxH - drawH) / 2;
