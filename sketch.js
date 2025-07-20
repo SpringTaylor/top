@@ -23,27 +23,6 @@
     }
     return;
   }
-  let drawX = boxX + (boxW - drawW) / 2;
-  let drawY = boxY + (boxH - drawH) / 2;
-  image(videoEl, drawX, drawY, drawW, drawH);
-}
-
-function drawProgressBar() {
-  let length = map(progress, 0, totalTime, 0, 2 * (width + height));
-  stroke(239, 255, 123);
-  strokeWeight(20);
-  noFill();
-  beginShape();
-  let remaining = length;
-  vertex(960, 0);
-  if (remaining > 0) { let step = min(remaining, width - 960); vertex(960 + step, 0); remaining -= step; }
-  if (remaining > 0) { let step = min(remaining, height); vertex(width, step); remaining -= step; }
-  if (remaining > 0) { let step = min(remaining, width); vertex(width - step, height); remaining -= step; }
-  if (remaining > 0) { let step = min(remaining, height); vertex(0, height - step); remaining -= step; }
-  if (remaining > 0) { let step = min(remaining, width); vertex(step, 0); remaining -= step; }
-  endShape();
-  if (progress < totalTime) progress++; else showPopup = true;
-}
 
 function mouseMoved() {
   let d = [
