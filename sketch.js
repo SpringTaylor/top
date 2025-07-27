@@ -28,14 +28,9 @@
     app.preload();
   };
 
-function mousePressed() {
-  let d = [
-    dist(mouseX, mouseY, 1444, 832), dist(mouseX, mouseY, 665, 934),
-    dist(mouseX, mouseY, 508, 435), dist(mouseX, mouseY, 1394, 348),
-    dist(mouseX, mouseY, 575, 272), dist(mouseX, mouseY, 1164, 967),
-    dist(mouseX, mouseY, 371, 868)
-  ];
-  [showImg3, showImg5, showImg7, showImg9, showImg11, showImg13, showImg15] = d.map(d => d <= 10);
+  global.setup = function () {
+    app.setup();
+  };
 
   if (showImg3) video1.loop(); else video1.stop();
   if (showImg5) video8.loop(); else video8.stop(); // 控制 8.mp4
