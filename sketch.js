@@ -24,15 +24,9 @@
     return;
   }
 
-function mouseMoved() {
-  let d = [
-    dist(mouseX, mouseY, 1444, 832), dist(mouseX, mouseY, 665, 934),
-    dist(mouseX, mouseY, 508, 435), dist(mouseX, mouseY, 1394, 348),
-    dist(mouseX, mouseY, 575, 272), dist(mouseX, mouseY, 1164, 967),
-    dist(mouseX, mouseY, 371, 868)
-  ];
-  [showImg2, showImg4, showImg6, showImg8, showImg10, showImg12, showImg14] = d.map(d => d <= 10);
-}
+  global.preload = function () {
+    app.preload();
+  };
 
 function mousePressed() {
   let d = [
