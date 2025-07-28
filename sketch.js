@@ -32,13 +32,9 @@
     app.setup();
   };
 
-  if (showImg3) video1.loop(); else video1.stop();
-  if (showImg5) video8.loop(); else video8.stop(); // 控制 8.mp4
-  if (showImg7) video3.loop(); else video3.stop();
-  if (showImg9) video4.loop(); else video4.stop();
-  if (showImg11) video5.loop(); else video5.stop();
-  if (showImg13) video.loop(); else video.stop();
-  if (showImg15) video7.loop(); else video7.stop();
+  global.draw = function () {
+    app.draw();
+  };
 
   if (showImg3 || showImg5 || showImg7 || showImg9 || showImg11 || showImg13 || showImg15) {
     fading = true;
