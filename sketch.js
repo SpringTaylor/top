@@ -36,13 +36,9 @@
     app.draw();
   };
 
-  if (showImg3 || showImg5 || showImg7 || showImg9 || showImg11 || showImg13 || showImg15) {
-    fading = true;
-    overlayY = 0;
-  } else {
-    fading = false;
-  }
-}
+  global.mouseMoved = function () {
+    app.mouseMoved();
+  };
 
 function drawEyes(x, y) {
   let eyeDistance = 50, eyeRadius = 20, pupilRadius = 8;
