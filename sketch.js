@@ -40,18 +40,7 @@
     app.mouseMoved();
   };
 
-function drawEyes(x, y) {
-  let eyeDistance = 50, eyeRadius = 20, pupilRadius = 8;
-  let maxOffset = eyeRadius - pupilRadius;
-  let leftEyeX = x - eyeDistance, rightEyeX = x + eyeDistance;
-  let eyeY = y + 20;
-  let dx = mouseX - x, dy = mouseY - y, angle = atan2(dy, dx);
-  let offsetX = cos(angle) * maxOffset;
-  let offsetY = sin(angle) * maxOffset;
-  fill(255); stroke(0); strokeWeight(2);
-  ellipse(leftEyeX, eyeY, eyeRadius * 2, eyeRadius * 2);
-  ellipse(rightEyeX, eyeY, eyeRadius * 2, eyeRadius * 2);
-  fill(0); noStroke();
-  ellipse(leftEyeX + offsetX, eyeY + offsetY, pupilRadius * 2, pupilRadius * 2);
-  ellipse(rightEyeX + offsetX, eyeY + offsetY, pupilRadius * 2, pupilRadius * 2);
-}
+  global.mousePressed = function () {
+    app.mousePressed();
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
