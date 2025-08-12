@@ -18,3 +18,300 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = app;
 })(
   typeof globalThis !== 'undefined' ? globalThis : window,
+  function factory(global, config, assets) {
+    'use strict';
+
+    if (!config) throw new Error('SketchApp requires src/config.js to be loaded first.');
+    if (!assets) throw new Error('SketchApp requires src/assets.js to be loaded first.');
+
+    const state = {
+      hoveredHotspotId: null,
+      activeHotspotId: null,
+      fading: false,
+      overlayY: 0,
+      progress: 0,
+      showPopup: false,
+    };
+
+    // ---------------------------------------------------------------------
+    // Pure helpers
+    // ---------------------------------------------------------------------
+
+    /** Returns the hotspot with the given id, or `null`. */
+    function findHotspot(hotspotId) {
+      if (typeof hotspotId !== 'string') return null;
+      return config.hotspots.find((hotspot) => hotspot.id === hotspotId) || null;
+    }
+
+    /**
+     * Returns the first hotspot whose center is within `radius` of (x, y).
+     * Hotspot order wins when two centers overlap.
+     */
+    function findHotspotAt(x, y, radius) {
+      const hitRadius = typeof radius === 'number' && Number.isFinite(radius) && radius >= 0
+        ? radius
+        : config.hotspotRadius;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+      for (let i = 0; i < config.hotspots.length; i += 1) {
+        const hotspot = config.hotspots[i];
+        if (Math.hypot(x - hotspot.x, y - hotspot.y) <= hitRadius) return hotspot;
+      }
+      return null;
+    }
+
+    /**
+     * Fits a `sourceWidth x sourceHeight` source inside `box` while keeping
+     * its aspect ratio and centering it. Returns `null` when the source has no
+     * measurable size yet (e.g. a video that has not reported metadata).
+     */
+    function computeAspectFit(sourceWidth, sourceHeight, box) {
+      if (!box) return null;
+      const boxWidth = box.width;
+      const boxHeight = box.height;
+      if (!Number.isFinite(sourceWidth) || !Number.isFinite(sourceHeight) || sourceWidth <= 0 || sourceHeight <= 0) {
+        return null;
+      }
+      if (!Number.isFinite(boxWidth) || !Number.isFinite(boxHeight) || boxWidth <= 0 || boxHeight <= 0) {
+        return null;
+      }
+      if (!Number.isFinite(box.x) || !Number.isFinite(box.y)) return null;
+
+      const sourceRatio = sourceWidth / sourceHeight;
+      const boxRatio = boxWidth / boxHeight;
+      let drawWidth;
+      let drawHeight;
+      if (sourceRatio > boxRatio) {
+        drawWidth = boxWidth;
+        drawHeight = boxWidth / sourceRatio;
+      } else {
+        drawHeight = boxHeight;
+        drawWidth = boxHeight * sourceRatio;
+      }
+
+      return {
+        x: box.x + (boxWidth - drawWidth) / 2,
+        y: box.y + (boxHeight - drawHeight) / 2,
+        width: drawWidth,
+        height: drawHeight,
+      };
+    }
+
+    /**
+     * Builds the progress-bar polyline for the given progress.
+     * The bar starts at the top center, runs clockwise around the canvas edge
+     * and closes again at the top center after `2 * (width + height)` pixels.
+     */
+    function computeProgressVertices(progress, totalFrames, canvasWidth, canvasHeight, originX) {
+      const safeTotal = Number.isFinite(totalFrames) && totalFrames > 0 ? totalFrames : 1;
+      const clampedProgress = Math.min(Math.max(Number.isFinite(progress) ? progress : 0, 0), safeTotal);
+      let remaining = (clampedProgress / safeTotal) * 2 * (canvasWidth + canvasHeight);
+      const startX = Number.isFinite(originX) ? originX : canvasWidth / 2;
+      const vertices = [[startX, 0]];
+
+      if (remaining > 0) {
+        const step = Math.min(remaining, Math.max(canvasWidth - startX, 0));
+        vertices.push([startX + step, 0]);
+        remaining -= step;
+      }
+      if (remaining > 0) {
+        const step = Math.min(remaining, canvasHeight);
+        vertices.push([canvasWidth, step]);
+        remaining -= step;
+      }
+      if (remaining > 0) {
+        const step = Math.min(remaining, canvasWidth);
+        vertices.push([canvasWidth - step, canvasHeight]);
+        remaining -= step;
+      }
+      if (remaining > 0) {
+        const step = Math.min(remaining, canvasHeight);
+        vertices.push([0, canvasHeight - step]);
+        remaining -= step;
+      }
+      if (remaining > 0) {
+        const step = Math.min(remaining, canvasWidth);
+        vertices.push([step, 0]);
+        remaining -= step;
+      }
+
+      return vertices;
+    }
+
+    // ---------------------------------------------------------------------
+    // State helpers
+    // ---------------------------------------------------------------------
+
+    /** Snapshot of the mutable sketch state. */
+    function getState() {
+      return {
+        hoveredHotspotId: state.hoveredHotspotId,
+        activeHotspotId: state.activeHotspotId,
+        fading: state.fading,
+        overlayY: state.overlayY,
+        progress: state.progress,
+        showPopup: state.showPopup,
+      };
+    }
+
+    /** Restores the initial state (mainly useful for tests). */
+    function reset() {
+      state.hoveredHotspotId = null;
+      state.activeHotspotId = null;
+      state.fading = false;
+      state.overlayY = 0;
+      state.progress = 0;
+      state.showPopup = false;
+    }
+
+    // ---------------------------------------------------------------------
+    // p5.js lifecycle
+    // ---------------------------------------------------------------------
+
+    function preload() {
+      assets.loadAll(global);
+    }
+
+    function setup() {
+      global.createCanvas(config.canvas.width, config.canvas.height);
+      global.background(config.colors.background);
+    }
+
+    function draw() {
+      const p = global;
+      p.background(config.colors.background);
+
+      const activeHotspot = findHotspot(state.activeHotspotId);
+      if (activeHotspot) {
+        drawActiveScene(p, activeHotspot);
+        updateFade(p);
+      } else {
+        const hoveredHotspot = findHotspot(state.hoveredHotspotId);
+        drawSceneImage(p, hoveredHotspot ? hoveredHotspot.hoverImageKey : config.baseImageKey);
+      }
+
+      drawProgressBar(p);
+      drawEyes(p, config.eyes.x, config.eyes.y);
+
+      if (state.showPopup) {
+        const popup = assets.getImage(config.popupImageKey);
+        if (popup) p.image(popup, 0, 0, p.width, p.height);
+      }
+    }
+
+    function mouseMoved() {
+      const p = global;
+      const hotspot = findHotspotAt(p.mouseX, p.mouseY);
+      state.hoveredHotspotId = hotspot ? hotspot.id : null;
+      return state.hoveredHotspotId;
+    }
+
+    function mousePressed() {
+      const p = global;
+      const hotspot = findHotspotAt(p.mouseX, p.mouseY);
+      state.activeHotspotId = hotspot ? hotspot.id : null;
+
+      assets.syncPlayback(state.activeHotspotId);
+
+      state.fading = Boolean(hotspot);
+      state.overlayY = 0;
+      return state.activeHotspotId;
+    }
+
+    // ---------------------------------------------------------------------
+    // Rendering helpers
+    // ---------------------------------------------------------------------
+
+    function drawSceneImage(p, imageKey) {
+      const image = assets.getImage(imageKey);
+      if (!image) return;
+      p.image(image, 0, 0, p.width, p.height);
+    }
+
+    function drawActiveScene(p, hotspot) {
+      drawSceneImage(p, hotspot.activeImageKey);
+
+      const video = assets.getVideo(hotspot.videoKey);
+      if (!video || !hotspot.videoBox) return;
+
+      const box = hotspot.videoBox;
+      if (hotspot.videoFit === 'stretch') {
+        p.image(video, box.x, box.y, box.width, box.height);
+        return;
+      }
+
+      const placement = computeAspectFit(video.width, video.height, box);
+      if (!placement) return;
+      p.image(video, placement.x, placement.y, placement.width, placement.height);
+    }
+
+    function updateFade(p) {
+      if (!state.fading) return;
+      const overlay = assets.getImage(config.overlayImageKey);
+      if (overlay) p.image(overlay, 0, state.overlayY, p.width, p.height);
+      state.overlayY += config.fadeStep;
+      if (state.overlayY > p.height) state.fading = false;
+    }
+
+    function drawProgressBar(p) {
+      const vertices = computeProgressVertices(
+        state.progress,
+        config.sessionFrames,
+        p.width,
+        p.height,
+        config.progressBar.originX,
+      );
+
+      p.stroke(...config.progressBar.strokeColor);
+      p.strokeWeight(config.progressBar.strokeWeight);
+      p.noFill();
+      p.beginShape();
+      for (let i = 0; i < vertices.length; i += 1) {
+        p.vertex(vertices[i][0], vertices[i][1]);
+      }
+      p.endShape();
+
+      if (state.progress < config.sessionFrames) state.progress += 1;
+      else state.showPopup = true;
+    }
+
+    function drawEyes(p, x, y) {
+      const eyes = config.eyes;
+      const eyeRadius = eyes.eyeRadius;
+      const pupilRadius = eyes.pupilRadius;
+      const maxOffset = Math.max(eyeRadius - pupilRadius, 0);
+      const eyeY = y + eyes.verticalOffset;
+      const leftEyeX = x - eyes.eyeDistance;
+      const rightEyeX = x + eyes.eyeDistance;
+      const angle = Math.atan2(p.mouseY - y, p.mouseX - x);
+      const offsetX = Math.cos(angle) * maxOffset;
+      const offsetY = Math.sin(angle) * maxOffset;
+
+      p.fill(255);
+      p.stroke(0);
+      p.strokeWeight(2);
+      p.ellipse(leftEyeX, eyeY, eyeRadius * 2, eyeRadius * 2);
+      p.ellipse(rightEyeX, eyeY, eyeRadius * 2, eyeRadius * 2);
+
+      p.fill(0);
+      p.noStroke();
+      p.ellipse(leftEyeX + offsetX, eyeY + offsetY, pupilRadius * 2, pupilRadius * 2);
+      p.ellipse(rightEyeX + offsetX, eyeY + offsetY, pupilRadius * 2, pupilRadius * 2);
+    }
+
+    return {
+      // p5 lifecycle
+      preload,
+      setup,
+      draw,
+      mouseMoved,
+      mousePressed,
+      // pure helpers
+      findHotspotAt,
+      computeAspectFit,
+      computeProgressVertices,
+      // state
+      getState,
+      reset,
+    };
+  },
+);
