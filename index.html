@@ -10,6 +10,11 @@
   <body>
     <main>
     </main>
+    <!-- Classic scripts, loaded in dependency order: config -> assets -> app -> entry. -->
+    <script src="src/config.js"></script>
+    <script src="src/assets.js"></script>
+    <script src="src/sketch.js"></script>
+    <!-- Thin entry: registers the p5.js global-mode lifecycle hooks. -->
     <script src="sketch.js"></script>
   </body>
 </html>
