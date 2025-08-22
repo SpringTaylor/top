@@ -38,3 +38,13 @@ function createFakeP5() {
     },
   };
 }
+
+function silenceWarnings(fn) {
+  const originalWarn = console.warn;
+  console.warn = () => {};
+  try {
+    return fn();
+  } finally {
+    console.warn = originalWarn;
+  }
+}
