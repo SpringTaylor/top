@@ -79,3 +79,34 @@ test('loadAll tolerates a p5 object without loader APIs', () => {
   assert.deepEqual(Object.keys(loaded.videos), []);
   assert.equal(assets.isLoaded(), true);
 });
+
+test('getImage and getVideo return null for unknown keys', () => {
+  assets.reset();
+  assets.loadAll(createFakeP5());
+
+  silenceWarnings(() => {
+    assert.equal(assets.getImage('nope'), null);
+    assert.equal(assets.getVideo('nope'), null);
+  });
+});
+
+test('syncPlayback loops the active hotspot video and stops the rest', () => {
+  assets.reset();
+  assets.loadAll(createFakeP5());
+
+  const firstHotspot = config.hotspots[0];
+  const secondHotspot = config.hotspots[1];
+
+  assets.syncPlayback(firstHotspot.id);
+  assert.equal(assets.getVideo(firstHotspot.videoKey).playing, true);
+  assert.equal(assets.getVideo(secondHotspot.videoKey).playing, false);
+
+  assets.syncPlayback(secondHotspot.id);
+  assert.equal(assets.getVideo(firstHotspot.videoKey).playing, false);
+  assert.equal(assets.getVideo(secondHotspot.videoKey).playing, true);
+
+  assets.syncPlayback(null);
+  for (const key of Object.keys(config.videos)) {
+    assert.equal(assets.getVideo(key).playing, false, `${key} should be stopped`);
+  }
+});
