@@ -110,3 +110,29 @@ test('syncPlayback loops the active hotspot video and stops the rest', () => {
     assert.equal(assets.getVideo(key).playing, false, `${key} should be stopped`);
   }
 });
+
+test('syncPlayback treats unknown hotspot ids as "stop everything"', () => {
+  assets.reset();
+  assets.loadAll(createFakeP5());
+
+  const hotspot = config.hotspots[0];
+  assets.syncPlayback(hotspot.id);
+  assets.syncPlayback('does-not-exist');
+
+  for (const key of Object.keys(config.videos)) {
+    assert.equal(assets.getVideo(key).playing, false, `${key} should be stopped`);
+  }
+});
+
+test('reset clears loaded assets', () => {
+  assets.reset();
+  assets.loadAll(createFakeP5());
+  assert.equal(assets.isLoaded(), true);
+
+  assets.reset();
+  assert.equal(assets.isLoaded(), false);
+  silenceWarnings(() => {
+    assert.equal(assets.getImage('img1'), null);
+    assert.equal(assets.getVideo('video1'), null);
+  });
+});
