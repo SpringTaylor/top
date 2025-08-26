@@ -52,3 +52,44 @@ function installFakeP5() {
     }),
   };
 }
+
+const savedGlobals = new Map();
+
+function boot() {
+  app.reset();
+  assets.reset();
+  p5.calls.length = 0;
+  p5.mouseX = 0;
+  p5.mouseY = 0;
+  app.preload();
+  app.setup();
+  p5.calls.length = 0;
+}
+
+function imageCalls() {
+  return p5.calls.filter((call) => call.name === 'image');
+}
+
+before(() => {
+  // Mirror the fake p5 object onto globalThis so `mouseX`/`mouseY`/`width`
+  // updates made through `p5` are visible to the modules.
+  for (const key of FAKE_KEYS) {
+    savedGlobals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      enumerable: true,
+      get: () => p5[key],
+      set: (value) => {
+        p5[key] = value;
+      },
+    });
+  }
+});
+
+after(() => {
+  for (const key of FAKE_KEYS) {
+    const descriptor = savedGlobals.get(key);
+    if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+    else delete globalThis[key];
+  }
+});
