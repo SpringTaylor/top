@@ -93,3 +93,50 @@ after(() => {
     else delete globalThis[key];
   }
 });
+
+beforeEach(boot);
+
+test('preload and setup create the canvas from the config', () => {
+  app.reset();
+  assets.reset();
+  p5.calls.length = 0;
+
+  app.preload();
+  assert.equal(assets.isLoaded(), true);
+  app.setup();
+
+  const createCanvas = p5.calls.find((call) => call.name === 'createCanvas');
+  assert.deepEqual(createCanvas.args, [config.canvas.width, config.canvas.height]);
+});
+
+test('hovering a hotspot renders its hover artwork', () => {
+  const hotspot = config.hotspots[0];
+  p5.mouseX = hotspot.x;
+  p5.mouseY = hotspot.y;
+
+  assert.equal(app.mouseMoved(), hotspot.id);
+  assert.equal(app.getState().hoveredHotspotId, hotspot.id);
+
+  app.draw();
+  const drawn = imageCalls();
+  assert.equal(drawn.length, 1);
+  assert.equal(drawn[0].args[0].src, config.images[hotspot.hoverImageKey]);
+  assert.deepEqual(drawn[0].args.slice(1), [0, 0, config.canvas.width, config.canvas.height]);
+});
+
+test('moving away from a hotspot falls back to the base artwork', () => {
+  const hotspot = config.hotspots[0];
+  p5.mouseX = hotspot.x;
+  p5.mouseY = hotspot.y;
+  app.mouseMoved();
+
+  p5.mouseX = 0;
+  p5.mouseY = 0;
+  assert.equal(app.mouseMoved(), null);
+
+  p5.calls.length = 0;
+  app.draw();
+  const drawn = imageCalls();
+  assert.equal(drawn.length, 1);
+  assert.equal(drawn[0].args[0].src, config.images[config.baseImageKey]);
+});
