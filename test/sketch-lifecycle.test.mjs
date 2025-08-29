@@ -140,3 +140,56 @@ test('moving away from a hotspot falls back to the base artwork', () => {
   assert.equal(drawn.length, 1);
   assert.equal(drawn[0].args[0].src, config.images[config.baseImageKey]);
 });
+
+test('clicking a hotspot starts its video and drives the fade overlay', () => {
+  const hotspot = config.hotspots[1];
+  p5.mouseX = hotspot.x;
+  p5.mouseY = hotspot.y;
+
+  assert.equal(app.mousePressed(), hotspot.id);
+  const clicked = app.getState();
+  assert.equal(clicked.activeHotspotId, hotspot.id);
+  assert.equal(clicked.fading, true);
+  assert.equal(clicked.overlayY, 0);
+
+  for (const key of Object.keys(config.videos)) {
+    assert.equal(assets.getVideo(key).playing, key === hotspot.videoKey, `${key} playback mismatch`);
+  }
+
+  p5.calls.length = 0;
+  app.draw();
+
+  const drawn = imageCalls();
+  assert.equal(drawn[0].args[0].src, config.images[hotspot.activeImageKey]);
+
+  const videoCall = drawn.find((call) => call.args[0].src === config.videos[hotspot.videoKey]);
+  assert.ok(videoCall, 'active hotspot video should be drawn');
+
+  const overlayCall = drawn.find((call) => call.args[0].src === config.images[config.overlayImageKey]);
+  assert.ok(overlayCall, 'fade overlay should be drawn while fading');
+  assert.equal(overlayCall.args[2], 0);
+  assert.equal(app.getState().overlayY, config.fadeStep);
+});
+
+test('clicking empty canvas clears the active scene and stops every video', () => {
+  const hotspot = config.hotspots[0];
+  p5.mouseX = hotspot.x;
+  p5.mouseY = hotspot.y;
+  app.mousePressed();
+
+  p5.mouseX = 0;
+  p5.mouseY = 0;
+  assert.equal(app.mousePressed(), null);
+
+  const clicked = app.getState();
+  assert.equal(clicked.activeHotspotId, null);
+  assert.equal(clicked.fading, false);
+  assert.equal(clicked.overlayY, 0);
+  assert.equal(assets.getVideo(hotspot.videoKey).playing, false);
+
+  p5.calls.length = 0;
+  app.draw();
+  const drawn = imageCalls();
+  assert.equal(drawn.length, 1);
+  assert.equal(drawn[0].args[0].src, config.images[config.baseImageKey]);
+});
