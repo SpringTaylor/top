@@ -193,3 +193,44 @@ test('clicking empty canvas clears the active scene and stops every video', () =
   assert.equal(drawn.length, 1);
   assert.equal(drawn[0].args[0].src, config.images[config.baseImageKey]);
 });
+
+test('progress bar advances every frame and shows the popup after the session', () => {
+  app.draw();
+  assert.equal(app.getState().progress, 1);
+
+  for (let i = 1; i < config.sessionFrames; i += 1) app.draw();
+  let state = app.getState();
+  assert.equal(state.progress, config.sessionFrames);
+  assert.equal(state.showPopup, false);
+
+  p5.calls.length = 0;
+  app.draw();
+  state = app.getState();
+  assert.equal(state.showPopup, true);
+  assert.ok(
+    imageCalls().some((call) => call.args[0].src === config.images[config.popupImageKey]),
+    'popup artwork should be drawn once the session ends',
+  );
+
+  p5.calls.length = 0;
+  app.draw();
+  assert.ok(imageCalls().some((call) => call.args[0].src === config.images[config.popupImageKey]));
+});
+
+test('reset restores the initial sketch state', () => {
+  p5.mouseX = config.hotspots[0].x;
+  p5.mouseY = config.hotspots[0].y;
+  app.mouseMoved();
+  app.mousePressed();
+  app.draw();
+
+  app.reset();
+  assert.deepEqual(app.getState(), {
+    hoveredHotspotId: null,
+    activeHotspotId: null,
+    fading: false,
+    overlayY: 0,
+    progress: 0,
+    showPopup: false,
+  });
+});
