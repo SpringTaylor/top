@@ -21,3 +21,30 @@
 └── *.png / *.mp4         # 页面使用的图片与视频素材（位于仓库根目录）
 ```
 
+### 模块职责与加载顺序
+
+`index.html` 中以**经典脚本**（非 ES Module，保证 p5 全局模式可用）按依赖顺序加载：
+
+1. `src/config.js` → 暴露全局 `SketchConfig`
+   - 画布尺寸、会话时长（`sessionFrames`，默认 3600 帧）、热点命中半径、淡入步长
+   - 图片清单 `images`、视频清单 `videos`（逻辑 key → 根目录文件名）
+   - 热点列表 `hotspots`（中心坐标、悬停图、激活图、视频、视频框与填充方式）
+   - 进度条（起点、颜色、线宽）与眼睛（位置、半径、瞳孔）参数
+2. `src/assets.js` → 暴露全局 `SketchAssets`
+   - `loadAll(p5)`：按清单批量 `loadImage` / `createVideo`，视频自动 `hide()`
+   - `getImage(key)` / `getVideo(key)`：找不到时返回 `null` 并只告警一次
+   - `syncPlayback(activeHotspotId)`：只循环当前热点对应视频，其余全部 `stop()`
+   - `isLoaded()` / `reset()`
+3. `src/sketch.js` → 暴露全局 `SketchApp`
+   - 纯函数：`findHotspotAt`、`computeAspectFit`、`computeProgressVertices`（可脱离 p5 单测）
+   - 生命周期：`preload` / `setup` / `draw` / `mouseMoved` / `mousePressed`
+   - 状态：`getState()` / `reset()`
+4. `sketch.js`（根目录薄入口）把 `SketchApp` 的生命周期转发为 p5 全局函数 `preload`、`setup`、`draw`、`mouseMoved`、`mousePressed`。
+
+> 注意：不要调整 `index.html` 中四个 `<script>` 的顺序。模块通过 `SketchConfig` / `SketchAssets` / `SketchApp` 全局命名空间协作，缺少依赖时会抛出明确错误并在控制台提示。
+
+## 运行方式
+
+素材通过 p5 的 `loadImage` / `createVideo` 以 HTTP 方式加载，直接双击 `index.html`（`file://`）可能因跨域限制失败，请用本地静态服务器：
+
+```bash
