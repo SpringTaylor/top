@@ -1,6 +1,6 @@
 {
   "name": "p5-interactive-story",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "p5.js interactive story sketch with hoverable hotspots, per-scene videos, progress bar and follow-the-cursor eyes.",
   "scripts": {

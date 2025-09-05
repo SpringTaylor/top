@@ -3,6 +3,13 @@
  *
  * Kept free of p5.js dependencies so it can be loaded in the browser (as a
  * classic script) and required from Node for unit tests.
+ *
+ * Sections:
+ *   - CANVAS / SESSION_FRAMES: canvas size and timing defaults
+ *   - VIDEO_FIT / SCENE_STATES / KEYS: shared enums and interaction bindings
+ *   - IMAGES / VIDEOS: resource manifest (logical key -> file name)
+ *   - HOTSPOTS: clickable regions and the assets they reference
+ *   - CONFIG: frozen, validated aggregate exposed as `SketchConfig`
  */
 (function (global) {
   'use strict';
