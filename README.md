@@ -68,3 +68,29 @@ npx serve .
 
 7 个热点及其素材对应关系见 `src/config.js` 中的 `HOTSPOTS`；例如 `gh` 热点悬停显示 `2gh.png`，点击显示 `2.1.png` 并在框内居中播放 `1.mp4`。
 
+## 调整配置
+
+- **新增/修改热点**：在 `src/config.js` 的 `HOTSPOTS` 中增删条目，填写 `id`、`x`、`y`、`hoverImageKey`、`activeImageKey`、`videoKey`、`videoBox` 与 `videoFit`（`aspect` 保持比例居中，`stretch` 拉伸铺满）。
+- **替换素材**：把新文件放到仓库根目录，更新 `IMAGES` / `VIDEOS` 中对应的文件名即可，无需改动绘制逻辑。
+- **调整节奏**：修改 `sessionFrames`（总帧数）、`fadeStep`（淡入速度）、`hotspotRadius`（命中半径）。
+- **调整进度条/眼睛**：修改 `progressBar` / `eyes` 配置；进度条轨迹由 `computeProgressVertices` 按画布尺寸自动计算。
+
+## 测试
+
+项目不依赖任何第三方包，使用 Node.js 内置测试运行器（Node 18+，建议 20/22+）：
+
+```bash
+npm test                 # 等价于 node --test
+```
+
+测试覆盖：
+
+- `test/config.test.mjs`：配置完整性（热点坐标在画布内、素材 key 存在、视频框不越界、id 唯一等）
+- `test/assets.test.mjs`：素材批量加载、缺失 API 降级、未知 key 返回 `null`、播放状态互斥切换
+- `test/sketch.test.mjs`：热点命中、等比适配、进度条路径等纯函数
+- `test/sketch-lifecycle.test.mjs`：基于假 p5 的完整生命周期（悬停/点击/淡入/进度/弹窗/重置）
+
+## 兼容性
+
+- 浏览器：支持 ES2015+ 的现代浏览器（使用原生 `Set`、`Number.isFinite`、对象展开等）。
+- p5.js 通过 CDN 引入 `1.11.1`，离线运行时请自行下载到仓库并修改 `index.html` 的引用。
