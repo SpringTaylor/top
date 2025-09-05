@@ -19,7 +19,31 @@
   // Duration of a full progress-bar loop, in frames (~60s at 60fps).
   const SESSION_FRAMES = 60 * 60;
 
-  // Image key -> file name in the repository root.
+  // How a video is mapped into its `videoBox`.
+  const VIDEO_FIT = Object.freeze({
+    ASPECT: 'aspect', // keep the source ratio and center it inside the box
+    STRETCH: 'stretch', // fill the box exactly
+  });
+
+  // Scene currently rendered by the sketch (see `SketchApp.getSceneState`).
+  const SCENE_STATES = Object.freeze({
+    BASE: 'base',
+    HOVER: 'hover',
+    ACTIVE: 'active',
+    POPUP: 'popup',
+  });
+
+  // Keyboard bindings handled by `SketchApp.keyPressed`.
+  const KEYS = Object.freeze({
+    activate: 'Enter',
+    clear: 'Escape',
+    reset: 'r',
+  });
+
+  // Optional prefix applied to every manifest file name (e.g. `'assets/'`).
+  const ASSET_BASE_PATH = '';
+
+  // Image key -> file name relative to `assetBasePath`.
   const IMAGES = Object.freeze({
     img1: '2.0.png',
     img2: '2gh.png',
@@ -40,7 +64,7 @@
     imgT: '2t.png',
   });
 
-  // Video key -> file name in the repository root.
+  // Video key -> file name relative to `assetBasePath`.
   const VIDEOS = Object.freeze({
     video: '2dc.mp4',
     video1: '1.mp4',
