@@ -75,6 +75,14 @@
     video8: '8.mp4',
   });
 
+  /** Freezes a hotspot definition together with its nested video box. */
+  function freezeHotspot(hotspot) {
+    return Object.freeze({
+      ...hotspot,
+      videoBox: Object.freeze({ ...hotspot.videoBox }),
+    });
+  }
+
   /**
    * Interactive hotspots.
    *
@@ -82,8 +90,8 @@
    * - `hoverImageKey`: artwork shown while the pointer hovers the hotspot.
    * - `activeImageKey`: artwork shown after the hotspot is clicked.
    * - `videoKey`, `videoBox`: video drawn on top of the active artwork.
-   * - `videoFit`: `'aspect'` keeps the source ratio inside the box (default),
-   *   `'stretch'` fills the box exactly.
+   * - `videoFit`: one of `VIDEO_FIT` (`ASPECT` keeps the source ratio inside
+   *   the box, `STRETCH` fills the box exactly).
    */
   const HOTSPOTS = Object.freeze([
     {
