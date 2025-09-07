@@ -142,7 +142,7 @@
       activeImageKey: 'img11',
       videoKey: 'video5',
       videoBox: { x: 680, y: 320, width: 550, height: 450 },
-      videoFit: 'aspect',
+      videoFit: VIDEO_FIT.ASPECT,
     },
     {
       id: 'gs',
@@ -152,7 +152,7 @@
       activeImageKey: 'img13',
       videoKey: 'video',
       videoBox: { x: 710, y: 260, width: 510, height: 554 },
-      videoFit: 'stretch',
+      videoFit: VIDEO_FIT.STRETCH,
     },
     {
       id: 'e',
