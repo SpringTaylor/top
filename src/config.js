@@ -162,9 +162,146 @@
       activeImageKey: 'img15',
       videoKey: 'video7',
       videoBox: { x: 680, y: 320, width: 560, height: 440 },
-      videoFit: 'aspect',
+      videoFit: VIDEO_FIT.ASPECT,
     },
-  ]);
+  ].map(freezeHotspot));
+
+  function isPositiveFinite(value) {
+    return typeof value === 'number' && Number.isFinite(value) && value > 0;
+  }
+
+  function isNonNegativeFinite(value) {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+  }
+
+  function isNonEmptyString(value) {
+    return typeof value === 'string' && value.trim().length > 0;
+  }
+
+  function hasKey(object, key) {
+    return Boolean(object) && Object.prototype.hasOwnProperty.call(object, key);
+  }
+
+  /**
+   * Returns a list of human-readable configuration problems.
+   * An empty array means the configuration is internally consistent.
+   *
+   * @param {object} [target] configuration object to inspect (defaults to `CONFIG`).
+   * @returns {string[]} validation problems.
+   */
+  function validateConfig(target) {
+    const cfg = target && typeof target === 'object' ? target : CONFIG;
+    const problems = [];
+
+    const canvas = cfg.canvas && typeof cfg.canvas === 'object' ? cfg.canvas : {};
+    const canvasWidth = canvas.width;
+    const canvasHeight = canvas.height;
+    const hasCanvas = isPositiveFinite(canvasWidth) && isPositiveFinite(canvasHeight);
+    if (!isPositiveFinite(canvasWidth)) problems.push('canvas.width must be a positive finite number');
+    if (!isPositiveFinite(canvasHeight)) problems.push('canvas.height must be a positive finite number');
+
+    if (!isPositiveFinite(cfg.sessionFrames)) problems.push('sessionFrames must be a positive finite number');
+    if (!isNonNegativeFinite(cfg.hotspotRadius)) problems.push('hotspotRadius must be a non-negative finite number');
+    if (!isPositiveFinite(cfg.fadeStep)) problems.push('fadeStep must be a positive finite number');
+    if (typeof cfg.assetBasePath !== 'string') problems.push('assetBasePath must be a string');
+
+    const images = cfg.images && typeof cfg.images === 'object' ? cfg.images : {};
+    const videos = cfg.videos && typeof cfg.videos === 'object' ? cfg.videos : {};
+    Object.keys(images).forEach((key) => {
+      if (!isNonEmptyString(images[key])) problems.push(`images.${key} must be a non-empty file name`);
+    });
+    Object.keys(videos).forEach((key) => {
+      if (!isNonEmptyString(videos[key])) problems.push(`videos.${key} must be a non-empty file name`);
+    });
+
+    ['baseImageKey', 'overlayImageKey', 'popupImageKey'].forEach((field) => {
+      const key = cfg[field];
+      if (!isNonEmptyString(key)) problems.push(`${field} must be a non-empty image key`);
+      else if (!hasKey(images, key)) problems.push(`${field} ("${key}") is not declared in images`);
+    });
+
+    const keys = cfg.keys && typeof cfg.keys === 'object' ? cfg.keys : {};
+    const bindings = new Map();
+    ['activate', 'clear', 'reset'].forEach((name) => {
+      const binding = keys[name];
+      if (!isNonEmptyString(binding)) {
+        problems.push(`keys.${name} must be a non-empty key binding`);
+        return;
+      }
+      const normalized = binding.trim().toLowerCase();
+      if (bindings.has(normalized)) {
+        problems.push(`keys.${name} duplicates the "${bindings.get(normalized)}" binding ("${binding}")`);
+      } else {
+        bindings.set(normalized, name);
+      }
+    });
+
+    if (!Array.isArray(cfg.hotspots) || cfg.hotspots.length === 0) {
+      problems.push('hotspots must be a non-empty array');
+    } else {
+      const fits = Object.keys(VIDEO_FIT).map((name) => VIDEO_FIT[name]);
+      const seenIds = new Set();
+      cfg.hotspots.forEach((hotspot, index) => {
+        if (!hotspot || typeof hotspot !== 'object') {
+          problems.push(`hotspots[${index}] must be an object`);
+          return;
+        }
+        const label = isNonEmptyString(hotspot.id) ? hotspot.id : `hotspots[${index}]`;
+
+        if (!isNonEmptyString(hotspot.id)) problems.push(`${label}.id must be a non-empty string`);
+        else if (seenIds.has(hotspot.id)) problems.push(`${label}.id is duplicated`);
+        else seenIds.add(hotspot.id);
+
+        if (!Number.isFinite(hotspot.x) || hotspot.x < 0) {
+          problems.push(`${label}.x must be a non-negative finite number`);
+        } else if (hasCanvas && hotspot.x > canvasWidth) {
+          problems.push(`${label}.x is outside the canvas width`);
+        }
+        if (!Number.isFinite(hotspot.y) || hotspot.y < 0) {
+          problems.push(`${label}.y must be a non-negative finite number`);
+        } else if (hasCanvas && hotspot.y > canvasHeight) {
+          problems.push(`${label}.y is outside the canvas height`);
+        }
+
+        if (!hasKey(images, hotspot.hoverImageKey)) {
+          problems.push(`${label}.hoverImageKey ("${hotspot.hoverImageKey}") is not declared in images`);
+        }
+        if (!hasKey(images, hotspot.activeImageKey)) {
+          problems.push(`${label}.activeImageKey ("${hotspot.activeImageKey}") is not declared in images`);
+        }
+        if (!hasKey(videos, hotspot.videoKey)) {
+          problems.push(`${label}.videoKey ("${hotspot.videoKey}") is not declared in videos`);
+        }
+
+        const box = hotspot.videoBox;
+        if (!box || typeof box !== 'object') {
+          problems.push(`${label}.videoBox must be an object`);
+        } else {
+          if (!Number.isFinite(box.x) || !Number.isFinite(box.y)) {
+            problems.push(`${label}.videoBox x/y must be finite numbers`);
+          }
+          if (!isPositiveFinite(box.width) || !isPositiveFinite(box.height)) {
+            problems.push(`${label}.videoBox width/height must be positive finite numbers`);
+          } else if (Number.isFinite(box.x) && Number.isFinite(box.y)) {
+            if (box.x < 0) problems.push(`${label}.videoBox.x must be non-negative`);
+            else if (hasCanvas && box.x + box.width > canvasWidth) {
+              problems.push(`${label}.videoBox exceeds the canvas width`);
+            }
+            if (box.y < 0) problems.push(`${label}.videoBox.y must be non-negative`);
+            else if (hasCanvas && box.y + box.height > canvasHeight) {
+              problems.push(`${label}.videoBox exceeds the canvas height`);
+            }
+          }
+        }
+
+        if (fits.indexOf(hotspot.videoFit) === -1) {
+          problems.push(`${label}.videoFit must be one of ${fits.join(', ')}`);
+        }
+      });
+    }
+
+    return problems;
+  }
 
   const CONFIG = Object.freeze({
     canvas: CANVAS,
