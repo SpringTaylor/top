@@ -336,6 +336,7 @@
     images: IMAGES,
     videos: VIDEOS,
     hotspots: HOTSPOTS,
+    validate: validateConfig,
   });
 
   global.SketchConfig = CONFIG;
