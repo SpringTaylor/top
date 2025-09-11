@@ -8,7 +8,8 @@
  *
  * `index.html` loads the modules in dependency order:
  * config -> assets -> sketch -> this file.
- * This file only exposes the p5.js global-mode lifecycle hooks.
+ * This file only exposes the p5.js global-mode lifecycle hooks (including
+ * keyboard controls handled by `SketchApp.keyPressed`).
  */
 (function (global) {
   'use strict';
@@ -42,5 +43,9 @@
 
   global.mousePressed = function () {
     app.mousePressed();
+  };
+
+  global.keyPressed = function () {
+    app.keyPressed();
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
