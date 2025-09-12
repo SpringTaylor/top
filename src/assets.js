@@ -1,8 +1,13 @@
 /**
- * Asset loading and video playback control.
+ * Asset manifest resolution, loading and video playback control.
  *
  * Keeps the manifest from `src/config.js` (`SketchConfig`) decoupled from the
  * p5.js loading APIs, so the module can be unit tested with a fake p5 object.
+ *
+ * File names declared in the config manifest are resolved through
+ * `config.assetBasePath` before being handed to p5, which lets the assets move
+ * into a sub-directory or a CDN prefix without touching the config manifest or
+ * the sketch code.
  */
 (function (global, factory) {
   'use strict';
