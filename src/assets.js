@@ -30,12 +30,118 @@
 
   const warned = new Set();
 
+  // Derived from the immutable config manifest, so it never needs to be reset.
+  let manifestCache = null;
+
+  function hasOwn(object, key) {
+    return Boolean(object) && Object.prototype.hasOwnProperty.call(object, key);
+  }
+
   function warnOnce(message) {
     if (warned.has(message)) return;
     warned.add(message);
     if (global.console && typeof global.console.warn === 'function') {
       global.console.warn(`[assets] ${message}`);
     }
+  }
+
+  function describeError(error) {
+    if (error && typeof error.message === 'string' && error.message) return error.message;
+    return String(error);
+  }
+
+  /**
+   * Normalizes a base path so it either is empty or ends with a single `/`.
+   *
+   * @param {string} [basePath] raw base path.
+   * @returns {string} normalized prefix (`''` for missing/invalid values).
+   */
+  function normalizeBasePath(basePath) {
+    if (typeof basePath !== 'string') return '';
+    const trimmed = basePath.trim();
+    if (!trimmed) return '';
+    const withoutTrailingSlashes = trimmed.replace(/\/+$/, '');
+    return withoutTrailingSlashes ? `${withoutTrailingSlashes}/` : '/';
+  }
+
+  /**
+   * Resolves a manifest file name against an optional base path.
+   *
+   * Absolute URLs (`https://...`, `data:...`), protocol-relative URLs
+   * (`//cdn/...`) and root-relative paths (`/static/...`) are returned as-is.
+   *
+   * @param {string} fileName manifest file name.
+   * @param {string} [basePath] overrides `config.assetBasePath` when provided.
+   * @returns {string|null} resolved path, or `null` for invalid file names.
+   */
+  function resolveAssetPath(fileName, basePath) {
+    if (typeof fileName !== 'string') return null;
+    const trimmed = fileName.trim();
+    if (!trimmed) return null;
+
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(trimmed)) return trimmed;
+
+    const rawBase = basePath === undefined ? config.assetBasePath : basePath;
+    const prefix = normalizeBasePath(rawBase);
+    return prefix ? `${prefix}${trimmed}` : trimmed;
+  }
+
+  function hasImage(key) {
+    return typeof key === 'string' && hasOwn(config.images, key);
+  }
+
+  function hasVideo(key) {
+    return typeof key === 'string' && hasOwn(config.videos, key);
+  }
+
+  /**
+   * Returns the resolved path for an image key, or `null` when the key is not
+   * declared in the manifest.
+   */
+  function getImagePath(key) {
+    if (!hasImage(key)) {
+      warnOnce(`image key "${String(key)}" is not declared in the manifest`);
+      return null;
+    }
+    return resolveAssetPath(config.images[key]);
+  }
+
+  /** Returns the resolved path for a video key, or `null` when unknown. */
+  function getVideoPath(key) {
+    if (!hasVideo(key)) {
+      warnOnce(`video key "${String(key)}" is not declared in the manifest`);
+      return null;
+    }
+    return resolveAssetPath(config.videos[key]);
+  }
+
+  /**
+   * Builds (and caches) the resolved asset manifest.
+   *
+   * @returns {{ images: object, videos: object }} frozen maps of
+   *   logical key -> resolved path.
+   */
+  function getManifest() {
+    if (manifestCache) return manifestCache;
+
+    const images = Object.create(null);
+    const videos = Object.create(null);
+    Object.keys(config.images).forEach((key) => {
+      const resolved = resolveAssetPath(config.images[key]);
+      if (resolved) images[key] = resolved;
+      else warnOnce(`image "${key}" has an invalid file name and was omitted from the manifest`);
+    });
+    Object.keys(config.videos).forEach((key) => {
+      const resolved = resolveAssetPath(config.videos[key]);
+      if (resolved) videos[key] = resolved;
+      else warnOnce(`video "${key}" has an invalid file name and was omitted from the manifest`);
+    });
+
+    manifestCache = Object.freeze({
+      images: Object.freeze(images),
+      videos: Object.freeze(videos),
+    });
+    return manifestCache;
   }
 
   function findHotspot(hotspotId) {
