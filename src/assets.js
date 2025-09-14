@@ -150,7 +150,24 @@
   }
 
   /**
-   * Loads every image and video declared in the config manifest.
+   * Calls a video method without letting a single failing video abort the
+   * playback synchronization of the others.
+   */
+  function invokeVideoMethod(videoKey, video, method) {
+    if (!video || typeof video[method] !== 'function') return;
+    try {
+      video[method]();
+    } catch (error) {
+      warnOnce(`video "${videoKey}".${method}() failed: ${describeError(error)}`);
+    }
+  }
+
+  /**
+   * Loads every image and video declared in the resolved config manifest.
+   *
+   * A missing loader API, a thrown error or an empty result only skips the
+   * affected asset (with a single warning) so one broken file cannot prevent
+   * the rest of the scene from rendering.
    *
    * @param {object} [p5] object exposing p5's `loadImage` / `createVideo`.
    * @returns {{ images: object, videos: object }} the loaded asset maps.
@@ -158,6 +175,7 @@
   function loadAll(p5 = global) {
     const images = Object.create(null);
     const videos = Object.create(null);
+    const manifest = getManifest();
 
     Object.keys(config.images).forEach((key) => {
       const source = config.images[key];
