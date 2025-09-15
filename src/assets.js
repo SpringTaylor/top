@@ -177,13 +177,22 @@
     const videos = Object.create(null);
     const manifest = getManifest();
 
-    Object.keys(config.images).forEach((key) => {
-      const source = config.images[key];
-      if (!p5 || typeof p5.loadImage !== 'function') {
+    const loadImage = p5 && typeof p5.loadImage === 'function' ? p5.loadImage.bind(p5) : null;
+    const createVideo = p5 && typeof p5.createVideo === 'function' ? p5.createVideo.bind(p5) : null;
+
+    Object.keys(manifest.images).forEach((key) => {
+      const source = manifest.images[key];
+      if (!loadImage) {
         warnOnce(`loadImage is unavailable; image "${key}" (${source}) was skipped`);
         return;
       }
-      const image = p5.loadImage(source);
+      let image = null;
+      try {
+        image = loadImage(source);
+      } catch (error) {
+        warnOnce(`image "${key}" (${source}) failed to load: ${describeError(error)}`);
+        return;
+      }
       if (image) images[key] = image;
       else warnOnce(`image "${key}" (${source}) failed to load`);
     });
