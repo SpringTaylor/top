@@ -197,13 +197,19 @@
       else warnOnce(`image "${key}" (${source}) failed to load`);
     });
 
-    Object.keys(config.videos).forEach((key) => {
-      const source = config.videos[key];
-      if (!p5 || typeof p5.createVideo !== 'function') {
+    Object.keys(manifest.videos).forEach((key) => {
+      const source = manifest.videos[key];
+      if (!createVideo) {
         warnOnce(`createVideo is unavailable; video "${key}" (${source}) was skipped`);
         return;
       }
-      const video = p5.createVideo(source);
+      let video = null;
+      try {
+        video = createVideo(source);
+      } catch (error) {
+        warnOnce(`video "${key}" (${source}) failed to load: ${describeError(error)}`);
+        return;
+      }
       if (!video) {
         warnOnce(`video "${key}" (${source}) failed to load`);
         return;
