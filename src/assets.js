@@ -214,7 +214,13 @@
         warnOnce(`video "${key}" (${source}) failed to load`);
         return;
       }
-      if (typeof video.hide === 'function') video.hide();
+      if (typeof video.hide === 'function') {
+        try {
+          video.hide();
+        } catch (error) {
+          warnOnce(`video "${key}" (${source}) hide() failed: ${describeError(error)}`);
+        }
+      }
       videos[key] = video;
     });
 
@@ -224,7 +230,7 @@
     return { images, videos };
   }
 
-  /** Returns a loaded image, or `null` when it is missing. */
+  /** Returns a loaded image, or `null` when the key is invalid or missing. */
   function getImage(key) {
     const image = state.images[key];
     if (!image) warnOnce(`image "${key}" is not loaded`);
