@@ -232,12 +232,16 @@
 
   /** Returns a loaded image, or `null` when the key is invalid or missing. */
   function getImage(key) {
+    if (typeof key !== 'string' || key.length === 0) {
+      warnOnce(`image key must be a non-empty string; received ${String(key)}`);
+      return null;
+    }
     const image = state.images[key];
     if (!image) warnOnce(`image "${key}" is not loaded`);
     return image || null;
   }
 
-  /** Returns a loaded video, or `null` when it is missing. */
+  /** Returns a loaded video, or `null` when the key is invalid or missing. */
   function getVideo(key) {
     const video = state.videos[key];
     if (!video) warnOnce(`video "${key}" is not loaded`);
