@@ -243,6 +243,10 @@
 
   /** Returns a loaded video, or `null` when the key is invalid or missing. */
   function getVideo(key) {
+    if (typeof key !== 'string' || key.length === 0) {
+      warnOnce(`video key must be a non-empty string; received ${String(key)}`);
+      return null;
+    }
     const video = state.videos[key];
     if (!video) warnOnce(`video "${key}" is not loaded`);
     return video || null;
@@ -263,11 +267,8 @@
     Object.keys(state.videos).forEach((key) => {
       const video = state.videos[key];
       if (!video) return;
-      if (key === activeVideoKey) {
-        if (typeof video.loop === 'function') video.loop();
-      } else if (typeof video.stop === 'function') {
-        video.stop();
-      }
+      if (key === activeVideoKey) invokeVideoMethod(key, video, 'loop');
+      else invokeVideoMethod(key, video, 'stop');
     });
   }
 
