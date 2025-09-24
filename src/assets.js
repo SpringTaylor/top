@@ -281,10 +281,20 @@
   }
 
   return {
+    // manifest & path resolution
+    normalizeBasePath,
+    resolveAssetPath,
+    getImagePath,
+    getVideoPath,
+    getManifest,
+    hasImage,
+    hasVideo,
+    // loading & lookup
     loadAll,
     getImage,
     getVideo,
     isLoaded,
+    // playback
     syncPlayback,
     reset,
   };
