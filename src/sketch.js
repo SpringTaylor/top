@@ -3,8 +3,10 @@
  *
  * Load order: src/config.js -> src/assets.js -> src/sketch.js -> sketch.js.
  * The pure helpers (`findHotspotAt`, `computeAspectFit`,
- * `computeProgressVertices`) live on `SketchApp` so they can be unit tested
- * without a real p5.js instance.
+ * `computeProgressVertices`) and state query (`getSceneState`) live on
+ * `SketchApp` so they can be unit tested without a real p5.js instance.
+ * Shared enums (`config.videoFit`, `config.sceneStates`) and keyboard
+ * bindings (`config.keys`) are read from `src/config.js`.
  */
 (function (global, factory) {
   'use strict';
@@ -23,6 +25,10 @@
 
     if (!config) throw new Error('SketchApp requires src/config.js to be loaded first.');
     if (!assets) throw new Error('SketchApp requires src/assets.js to be loaded first.');
+
+    const SCENE_STATES = config.sceneStates;
+    const VIDEO_FIT = config.videoFit;
+    const KEYS = config.keys;
 
     const state = {
       hoveredHotspotId: null,
