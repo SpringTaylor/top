@@ -178,6 +178,21 @@
       state.overlayY = 0;
       state.progress = 0;
       state.showPopup = false;
+      assets.syncPlayback(null);
+    }
+
+    /**
+     * Activates a hotspot, or clears the active scene when `hotspot` is `null`.
+     * Starts the matching video and resets the fade overlay.
+     *
+     * @returns {string|null} the active hotspot id.
+     */
+    function activateHotspot(hotspot) {
+      state.activeHotspotId = hotspot ? hotspot.id : null;
+      assets.syncPlayback(state.activeHotspotId);
+      state.fading = Boolean(hotspot);
+      state.overlayY = 0;
+      return state.activeHotspotId;
     }
 
     // ---------------------------------------------------------------------
@@ -197,11 +212,16 @@
       const p = global;
       p.background(config.colors.background);
 
-      const activeHotspot = findHotspot(state.activeHotspotId);
-      if (activeHotspot) {
-        drawActiveScene(p, activeHotspot);
-        updateFade(p);
-      } else {
+      const scene = getSceneState();
+      if (scene === SCENE_STATES.ACTIVE) {
+        const activeHotspot = findHotspot(state.activeHotspotId);
+        if (activeHotspot) {
+          drawActiveScene(p, activeHotspot);
+          updateFade(p);
+        } else {
+          drawSceneImage(p, config.baseImageKey);
+        }
+      } else if (scene === SCENE_STATES.HOVER) {
         const hoveredHotspot = findHotspot(state.hoveredHotspotId);
         drawSceneImage(p, hoveredHotspot ? hoveredHotspot.hoverImageKey : config.baseImageKey);
       }
