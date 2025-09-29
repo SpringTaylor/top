@@ -147,6 +147,17 @@
     // State helpers
     // ---------------------------------------------------------------------
 
+    /**
+     * Returns the scene that should be rendered for the current state:
+     * active hotspot > popup > hovered hotspot > base artwork.
+     */
+    function getSceneState() {
+      if (findHotspot(state.activeHotspotId)) return SCENE_STATES.ACTIVE;
+      if (state.showPopup) return SCENE_STATES.POPUP;
+      if (findHotspot(state.hoveredHotspotId)) return SCENE_STATES.HOVER;
+      return SCENE_STATES.BASE;
+    }
+
     /** Snapshot of the mutable sketch state. */
     function getState() {
       return {
@@ -159,7 +170,7 @@
       };
     }
 
-    /** Restores the initial state (mainly useful for tests). */
+    /** Restores the initial state and stops every video (also useful for tests). */
     function reset() {
       state.hoveredHotspotId = null;
       state.activeHotspotId = null;
