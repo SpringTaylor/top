@@ -224,6 +224,8 @@
       } else if (scene === SCENE_STATES.HOVER) {
         const hoveredHotspot = findHotspot(state.hoveredHotspotId);
         drawSceneImage(p, hoveredHotspot ? hoveredHotspot.hoverImageKey : config.baseImageKey);
+      } else {
+        drawSceneImage(p, config.baseImageKey);
       }
 
       drawProgressBar(p);
@@ -244,8 +246,8 @@
 
     function mousePressed() {
       const p = global;
-      const hotspot = findHotspotAt(p.mouseX, p.mouseY);
-      state.activeHotspotId = hotspot ? hotspot.id : null;
+      return activateHotspot(findHotspotAt(p.mouseX, p.mouseY));
+    }
 
       assets.syncPlayback(state.activeHotspotId);
 
