@@ -249,10 +249,37 @@
       return activateHotspot(findHotspotAt(p.mouseX, p.mouseY));
     }
 
-      assets.syncPlayback(state.activeHotspotId);
+    function matchesKey(pressed, binding) {
+      return typeof pressed === 'string'
+        && typeof binding === 'string'
+        && binding.length > 0
+        && pressed.toLowerCase() === binding.toLowerCase();
+    }
 
-      state.fading = Boolean(hotspot);
-      state.overlayY = 0;
+    /**
+     * Keyboard controls configured via `config.keys`:
+     * - `activate` (Enter): activates the hotspot under the pointer, falling
+     *   back to the last hovered hotspot.
+     * - `clear` (Escape): clears the active scene and stops every video.
+     * - `reset` (R): restores the initial sketch state and stops playback.
+     *
+     * @param {string} [key] key name; defaults to p5's global `key`.
+     * @returns {string|null} the active hotspot id after handling the key.
+     */
+    function keyPressed(key) {
+      const p = global;
+      const pressed = typeof key === 'string' ? key : p.key;
+      if (typeof pressed !== 'string' || pressed.length === 0) return state.activeHotspotId;
+
+      if (matchesKey(pressed, KEYS.activate)) {
+        const hotspot = findHotspotAt(p.mouseX, p.mouseY) || findHotspot(state.hoveredHotspotId);
+        return activateHotspot(hotspot);
+      }
+      if (matchesKey(pressed, KEYS.clear)) return activateHotspot(null);
+      if (matchesKey(pressed, KEYS.reset)) {
+        reset();
+        return state.activeHotspotId;
+      }
       return state.activeHotspotId;
     }
 
