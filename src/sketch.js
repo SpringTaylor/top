@@ -300,7 +300,7 @@
       if (!video || !hotspot.videoBox) return;
 
       const box = hotspot.videoBox;
-      if (hotspot.videoFit === 'stretch') {
+      if (hotspot.videoFit === VIDEO_FIT.STRETCH) {
         p.image(video, box.x, box.y, box.width, box.height);
         return;
       }
@@ -352,9 +352,9 @@
       const offsetX = Math.cos(angle) * maxOffset;
       const offsetY = Math.sin(angle) * maxOffset;
 
-      p.fill(255);
-      p.stroke(0);
-      p.strokeWeight(2);
+      p.fill(eyes.eyeFill);
+      p.stroke(eyes.outlineColor);
+      p.strokeWeight(eyes.outlineWeight);
       p.ellipse(leftEyeX, eyeY, eyeRadius * 2, eyeRadius * 2);
       p.ellipse(rightEyeX, eyeY, eyeRadius * 2, eyeRadius * 2);
 
