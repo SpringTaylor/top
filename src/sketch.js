@@ -378,6 +378,7 @@
       computeProgressVertices,
       // state
       getState,
+      getSceneState,
       reset,
     };
   },

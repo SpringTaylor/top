@@ -136,3 +136,140 @@ test('reset clears loaded assets', () => {
     assert.equal(assets.getVideo('video1'), null);
   });
 });
+
+test('normalizeBasePath yields an empty or slash-terminated prefix', () => {
+  assert.equal(assets.normalizeBasePath(''), '');
+  assert.equal(assets.normalizeBasePath('   '), '');
+  assert.equal(assets.normalizeBasePath(null), '');
+  assert.equal(assets.normalizeBasePath(42), '');
+  assert.equal(assets.normalizeBasePath('assets'), 'assets/');
+  assert.equal(assets.normalizeBasePath('assets/'), 'assets/');
+  assert.equal(assets.normalizeBasePath(' assets// '), 'assets/');
+  assert.equal(assets.normalizeBasePath('/'), '/');
+});
+
+test('resolveAssetPath joins relative files and preserves absolute paths', () => {
+  assert.equal(assets.resolveAssetPath('2.0.png'), '2.0.png');
+  assert.equal(assets.resolveAssetPath('2.0.png', ''), '2.0.png');
+  assert.equal(assets.resolveAssetPath('2.0.png', 'assets'), 'assets/2.0.png');
+  assert.equal(assets.resolveAssetPath('2.0.png', ' assets/ '), 'assets/2.0.png');
+  assert.equal(assets.resolveAssetPath(' 2.0.png ', 'assets//'), 'assets/2.0.png');
+  assert.equal(assets.resolveAssetPath('https://cdn.example.com/2.0.png', 'assets/'), 'https://cdn.example.com/2.0.png');
+  assert.equal(assets.resolveAssetPath('//cdn.example.com/2.0.png', 'assets/'), '//cdn.example.com/2.0.png');
+  assert.equal(assets.resolveAssetPath('/static/2.0.png', 'assets/'), '/static/2.0.png');
+  assert.equal(assets.resolveAssetPath('', 'assets/'), null);
+  assert.equal(assets.resolveAssetPath('   '), null);
+  assert.equal(assets.resolveAssetPath(null), null);
+  assert.equal(assets.resolveAssetPath(42), null);
+});
+
+test('manifest helpers resolve keys and detect unknown entries', () => {
+  assets.reset();
+
+  assert.equal(assets.getImagePath('img1'), config.images.img1);
+  assert.equal(assets.getVideoPath('video1'), config.videos.video1);
+  assert.equal(assets.getImagePath('img1'), assets.resolveAssetPath(config.images.img1));
+  assert.equal(assets.hasImage('img1'), true);
+  assert.equal(assets.hasImage('video1'), false);
+  assert.equal(assets.hasVideo('video1'), true);
+  assert.equal(assets.hasVideo('img1'), false);
+  assert.equal(assets.hasImage(null), false);
+  assert.equal(assets.hasVideo(undefined), false);
+
+  const manifest = assets.getManifest();
+  assert.equal(Object.isFrozen(manifest), true);
+  assert.equal(Object.isFrozen(manifest.images), true);
+  assert.equal(Object.isFrozen(manifest.videos), true);
+  assert.equal(Object.keys(manifest.images).length, Object.keys(config.images).length);
+  assert.equal(Object.keys(manifest.videos).length, Object.keys(config.videos).length);
+  assert.equal(manifest.images.img1, assets.resolveAssetPath(config.images.img1));
+  assert.equal(manifest.videos.video1, assets.resolveAssetPath(config.videos.video1));
+  assert.equal(assets.getManifest(), manifest, 'manifest should be cached');
+
+  silenceWarnings(() => {
+    assert.equal(assets.getImagePath('missing'), null);
+    assert.equal(assets.getVideoPath('missing'), null);
+    assert.equal(assets.getImagePath(undefined), null);
+    assert.equal(assets.getVideoPath(42), null);
+  });
+});
+
+test('loadAll continues after loader errors or empty results', () => {
+  assets.reset();
+
+  const failing = {
+    loadImage(src) {
+      if (src === config.images.img1) throw new Error('boom');
+      if (src === config.images.img2) return null;
+      return { src };
+    },
+    createVideo(src) {
+      if (src === config.videos.video1) throw new Error('boom');
+      if (src === config.videos.video3) return undefined;
+      return {
+        src,
+        hidden: false,
+        hide() {
+          this.hidden = true;
+        },
+      };
+    },
+  };
+
+  const loaded = silenceWarnings(() => assets.loadAll(failing));
+
+  assert.equal(assets.isLoaded(), true);
+  assert.equal(loaded.images.img1, undefined);
+  assert.equal(loaded.images.img2, undefined);
+  assert.ok(loaded.images.img3, 'later images should still load');
+  assert.equal(loaded.videos.video1, undefined);
+  assert.equal(loaded.videos.video3, undefined);
+  assert.ok(loaded.videos.video, 'later videos should still load');
+  assert.equal(loaded.videos.video.hidden, true);
+
+  assets.reset();
+  const badHide = {
+    loadImage: () => null,
+    createVideo: (src) => ({
+      src,
+      hide() {
+        throw new Error('cannot hide');
+      },
+    }),
+  };
+  const hidden = silenceWarnings(() => assets.loadAll(badHide));
+  assert.ok(hidden.videos.video, 'a failing hide() must not drop the video');
+});
+
+test('getImage and getVideo reject invalid keys', () => {
+  assets.reset();
+  assets.loadAll(createFakeP5());
+
+  silenceWarnings(() => {
+    for (const key of [null, undefined, 42, '', {}]) {
+      assert.equal(assets.getImage(key), null);
+      assert.equal(assets.getVideo(key), null);
+    }
+  });
+});
+
+test('syncPlayback tolerates videos with broken playback methods', () => {
+  assets.reset();
+  assets.loadAll(createFakeP5());
+
+  const activeHotspot = config.hotspots[0];
+  const otherHotspot = config.hotspots[1];
+
+  const activeVideo = assets.getVideo(activeHotspot.videoKey);
+  activeVideo.loop = () => {
+    throw new Error('loop failed');
+  };
+
+  const otherVideo = assets.getVideo(otherHotspot.videoKey);
+  otherVideo.playing = true;
+
+  silenceWarnings(() => {
+    assert.doesNotThrow(() => assets.syncPlayback(activeHotspot.id));
+  });
+  assert.equal(otherVideo.playing, false, 'other videos must still be stopped');
+});
