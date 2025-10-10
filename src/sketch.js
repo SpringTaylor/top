@@ -358,7 +358,7 @@
       p.ellipse(leftEyeX, eyeY, eyeRadius * 2, eyeRadius * 2);
       p.ellipse(rightEyeX, eyeY, eyeRadius * 2, eyeRadius * 2);
 
-      p.fill(0);
+      p.fill(eyes.pupilFill);
       p.noStroke();
       p.ellipse(leftEyeX + offsetX, eyeY + offsetY, pupilRadius * 2, pupilRadius * 2);
       p.ellipse(rightEyeX + offsetX, eyeY + offsetY, pupilRadius * 2, pupilRadius * 2);
@@ -371,6 +371,7 @@
       draw,
       mouseMoved,
       mousePressed,
+      keyPressed,
       // pure helpers
       findHotspotAt,
       computeAspectFit,
