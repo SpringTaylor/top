@@ -6,7 +6,7 @@ import assets from '../src/assets.js';
 import app from '../src/sketch.js';
 
 const FAKE_KEYS = [
-  'width', 'height', 'mouseX', 'mouseY',
+  'width', 'height', 'mouseX', 'mouseY', 'key',
   'createCanvas', 'background', 'image',
   'stroke', 'strokeWeight', 'noFill',
   'beginShape', 'vertex', 'endShape',
