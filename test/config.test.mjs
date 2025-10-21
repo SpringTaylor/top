@@ -54,3 +54,101 @@ test('progress bar and eye configuration stay inside the canvas', () => {
   assert.ok(eyes.x - eyes.eyeDistance >= 0 && eyes.x + eyes.eyeDistance <= config.canvas.width);
   assert.ok(eyes.y + eyes.verticalOffset >= 0 && eyes.y + eyes.verticalOffset <= config.canvas.height);
 });
+
+test('shared enums and interaction keys are frozen and consistent', () => {
+  assert.equal(Object.isFrozen(config.videoFit), true);
+  assert.equal(Object.isFrozen(config.sceneStates), true);
+  assert.equal(Object.isFrozen(config.keys), true);
+
+  assert.deepEqual(Object.values(config.videoFit).sort(), ['aspect', 'stretch']);
+  assert.deepEqual(Object.values(config.sceneStates).sort(), ['active', 'base', 'hover', 'popup']);
+
+  const fits = Object.values(config.videoFit);
+  for (const hotspot of config.hotspots) {
+    assert.ok(fits.includes(hotspot.videoFit), `${hotspot.id} has an unregistered videoFit`);
+  }
+
+  const bindings = Object.values(config.keys);
+  assert.equal(bindings.length, 3);
+  for (const binding of bindings) {
+    assert.equal(typeof binding, 'string');
+    assert.ok(binding.trim().length > 0, 'key bindings must not be blank');
+  }
+  const normalized = bindings.map((binding) => binding.trim().toLowerCase());
+  assert.equal(new Set(normalized).size, bindings.length, 'key bindings must be unique');
+});
+
+test('asset base path and eye styling defaults are configured', () => {
+  assert.equal(config.assetBasePath, '');
+
+  const { eyes } = config;
+  assert.ok(Number.isFinite(eyes.eyeFill));
+  assert.ok(Number.isFinite(eyes.pupilFill));
+  assert.ok(Number.isFinite(eyes.outlineColor));
+  assert.ok(Number.isFinite(eyes.outlineWeight) && eyes.outlineWeight > 0);
+});
+
+test('nested configuration entries are frozen', () => {
+  assert.equal(Object.isFrozen(config), true);
+  assert.equal(Object.isFrozen(config.hotspots), true);
+  assert.equal(Object.isFrozen(config.images), true);
+  assert.equal(Object.isFrozen(config.videos), true);
+  assert.equal(Object.isFrozen(config.eyes), true);
+  assert.equal(Object.isFrozen(config.progressBar), true);
+  assert.equal(Object.isFrozen(config.progressBar.strokeColor), true);
+
+  for (const hotspot of config.hotspots) {
+    assert.equal(Object.isFrozen(hotspot), true, `${hotspot.id} should be frozen`);
+    assert.equal(Object.isFrozen(hotspot.videoBox), true, `${hotspot.id} videoBox should be frozen`);
+  }
+});
+
+test('validate accepts the shipped config and reports broken entries', () => {
+  assert.deepEqual(config.validate(), []);
+  assert.ok(config.validate({}).length > 0, 'an empty config must report problems');
+
+  const broken = config.validate({
+    ...config,
+    canvas: { width: 0, height: -1 },
+    sessionFrames: 0,
+    hotspotRadius: -5,
+    fadeStep: 0,
+    assetBasePath: 42,
+    keys: { activate: '', clear: 'Enter', reset: 'ENTER' },
+    images: { ...config.images, img2: '' },
+    videos: { ...config.videos },
+    hotspots: [
+      {
+        ...config.hotspots[0],
+        id: '',
+        x: -1,
+        y: NaN,
+        hoverImageKey: 'missing',
+        videoKey: 'nope',
+        videoBox: { x: -5, y: 10, width: 100, height: 100 },
+        videoFit: 'cover',
+      },
+      { ...config.hotspots[1], id: 'gh' },
+      { ...config.hotspots[2], id: 'gh' },
+    ],
+  });
+  const report = broken.join('\n');
+
+  assert.match(report, /canvas\.width/);
+  assert.match(report, /canvas\.height/);
+  assert.match(report, /sessionFrames/);
+  assert.match(report, /hotspotRadius/);
+  assert.match(report, /fadeStep/);
+  assert.match(report, /assetBasePath/);
+  assert.match(report, /images\.img2/);
+  assert.match(report, /keys\.activate/);
+  assert.match(report, /keys\.reset duplicates/);
+  assert.match(report, /hotspots\[0\]\.id/);
+  assert.match(report, /hotspots\[0\]\.x/);
+  assert.match(report, /hotspots\[0\]\.y/);
+  assert.match(report, /hoverImageKey/);
+  assert.match(report, /videoKey/);
+  assert.match(report, /videoBox\.x/);
+  assert.match(report, /videoFit/);
+  assert.match(report, /gh\.id is duplicated/);
+});
