@@ -27,6 +27,7 @@ function installFakeP5() {
     height: config.canvas.height,
     mouseX: 0,
     mouseY: 0,
+    key: '',
     createCanvas: record('createCanvas'),
     background: record('background'),
     image: record('image'),
