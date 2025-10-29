@@ -62,6 +62,7 @@ function boot() {
   p5.calls.length = 0;
   p5.mouseX = 0;
   p5.mouseY = 0;
+  p5.key = '';
   app.preload();
   app.setup();
   p5.calls.length = 0;
