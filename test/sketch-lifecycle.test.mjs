@@ -216,6 +216,7 @@ test('progress bar advances every frame and shows the popup after the session', 
 
   p5.calls.length = 0;
   app.draw();
+  assert.equal(app.getSceneState(), config.sceneStates.POPUP);
   assert.ok(imageCalls().some((call) => call.args[0].src === config.images[config.popupImageKey]));
 });
 
