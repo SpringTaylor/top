@@ -236,4 +236,83 @@ test('reset restores the initial sketch state', () => {
     progress: 0,
     showPopup: false,
   });
+  assert.equal(app.getSceneState(), config.sceneStates.BASE);
+});
+
+test('getSceneState tracks base, hover, active and popup scenes', () => {
+  const hotspot = config.hotspots[1];
+  assert.equal(app.getSceneState(), config.sceneStates.BASE);
+
+  p5.mouseX = hotspot.x;
+  p5.mouseY = hotspot.y;
+  app.mouseMoved();
+  assert.equal(app.getSceneState(), config.sceneStates.HOVER);
+
+  app.mousePressed();
+  assert.equal(app.getSceneState(), config.sceneStates.ACTIVE);
+
+  app.reset();
+  p5.mouseX = 0;
+  p5.mouseY = 0;
+  p5.calls.length = 0;
+  for (let i = 0; i <= config.sessionFrames; i += 1) app.draw();
+  assert.equal(app.getSceneState(), config.sceneStates.POPUP);
+});
+
+test('keyPressed activates, clears and resets through the configured bindings', () => {
+  const hotspot = config.hotspots[2];
+  p5.mouseX = hotspot.x;
+  p5.mouseY = hotspot.y;
+  app.mouseMoved();
+  assert.equal(app.getSceneState(), config.sceneStates.HOVER);
+
+  p5.key = config.keys.activate;
+  assert.equal(app.keyPressed(), hotspot.id);
+  assert.equal(app.getState().activeHotspotId, hotspot.id);
+  assert.equal(assets.getVideo(hotspot.videoKey).playing, true);
+  assert.equal(app.getSceneState(), config.sceneStates.ACTIVE);
+
+  p5.key = config.keys.clear;
+  assert.equal(app.keyPressed(), null);
+  assert.equal(app.getState().activeHotspotId, null);
+  assert.equal(app.getState().fading, false);
+  assert.equal(app.getState().overlayY, 0);
+  assert.equal(assets.getVideo(hotspot.videoKey).playing, false);
+  assert.equal(app.getSceneState(), config.sceneStates.HOVER);
+
+  p5.key = config.keys.activate.toUpperCase();
+  assert.equal(app.keyPressed(), hotspot.id);
+
+  p5.key = config.keys.reset;
+  assert.equal(app.keyPressed(), null);
+  assert.deepEqual(app.getState(), {
+    hoveredHotspotId: null,
+    activeHotspotId: null,
+    fading: false,
+    overlayY: 0,
+    progress: 0,
+    showPopup: false,
+  });
+  assert.equal(assets.getVideo(hotspot.videoKey).playing, false);
+  assert.equal(app.getSceneState(), config.sceneStates.BASE);
+});
+
+test('keyPressed falls back to the hovered hotspot and ignores unbound keys', () => {
+  const hotspot = config.hotspots[3];
+  p5.mouseX = hotspot.x;
+  p5.mouseY = hotspot.y;
+  app.mouseMoved();
+
+  p5.mouseX = 0;
+  p5.mouseY = 0;
+  assert.equal(app.keyPressed('Enter'), hotspot.id);
+  assert.equal(app.getState().activeHotspotId, hotspot.id);
+
+  assert.equal(app.keyPressed('x'), hotspot.id);
+  assert.equal(app.getState().activeHotspotId, hotspot.id);
+  assert.equal(app.getState().fading, true);
+
+  p5.key = '';
+  assert.equal(app.keyPressed(), hotspot.id);
+  assert.equal(app.keyPressed(null), hotspot.id);
 });
