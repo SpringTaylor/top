@@ -10,9 +10,9 @@
 ├── sketch.js             # 薄入口：只向 p5 全局模式注册生命周期钩子
 ├── style.css             # 基础样式（去边距、canvas 块级显示）
 ├── src/
-│   ├── config.js         # 画布/时长/素材清单/热点/进度条/眼睛等配置
-│   ├── assets.js         # 图片与视频的加载、查找与播放控制
-│   └── sketch.js         # 状态机、纯逻辑辅助函数与 p5 生命周期
+│   ├── config.js         # 画布/时长/枚举与键位/素材清单/热点/进度条/眼睛样式/校验
+│   ├── assets.js         # 资源清单解析、图片与视频加载、查找与播放控制
+│   └── sketch.js         # 状态机、纯逻辑辅助函数、键鼠交互与 p5 生命周期
 ├── test/                 # Node 内置测试运行器的单元测试（node --test）
 ├── package.json          # 项目元信息与 npm 脚本
 ├── .gitignore            # 忽略 .DS_Store、node_modules 等
