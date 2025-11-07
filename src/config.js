@@ -43,6 +43,37 @@
   // Optional prefix applied to every manifest file name (e.g. `'assets/'`).
   const ASSET_BASE_PATH = '';
 
+  // Manifest asset kinds handled by the preload pipeline.
+  const ASSET_KINDS = Object.freeze({
+    IMAGE: 'image',
+    VIDEO: 'video',
+  });
+
+  // File extensions accepted per asset kind (lowercase, query strings ignored).
+  const ASSET_EXTENSIONS = Object.freeze({
+    image: Object.freeze(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.svg']),
+    video: Object.freeze(['.mp4', '.webm', '.ogv', '.ogg', '.mov', '.m4v']),
+  });
+
+  // Sanity limits enforced by `SketchLoader.validateManifest`.
+  const ASSET_LIMITS = Object.freeze({
+    maxPerKind: 256,
+    maxTotal: 512,
+  });
+
+  // Styling and fallback sizes used when a missing asset is drawn as a placeholder.
+  const PLACEHOLDER = Object.freeze({
+    imageFill: Object.freeze([236, 236, 236]),
+    videoFill: Object.freeze([36, 38, 46]),
+    strokeColor: Object.freeze([210, 70, 70]),
+    strokeWeight: 3,
+    textColor: Object.freeze([70, 70, 70]),
+    videoTextColor: Object.freeze([235, 235, 235]),
+    textSize: 28,
+    defaultVideoWidth: 640,
+    defaultVideoHeight: 360,
+  });
+
   // Image key -> file name relative to `assetBasePath`.
   const IMAGES = Object.freeze({
     img1: '2.0.png',
