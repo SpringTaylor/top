@@ -236,6 +236,55 @@
     if (!isPositiveFinite(cfg.fadeStep)) problems.push('fadeStep must be a positive finite number');
     if (typeof cfg.assetBasePath !== 'string') problems.push('assetBasePath must be a string');
 
+    if (cfg.assetExtensions !== undefined) {
+      const extensions = cfg.assetExtensions && typeof cfg.assetExtensions === 'object' ? cfg.assetExtensions : {};
+      ['image', 'video'].forEach((kind) => {
+        const list = extensions[kind];
+        if (!Array.isArray(list) || list.length === 0) {
+          problems.push(`assetExtensions.${kind} must be a non-empty array of extensions`);
+          return;
+        }
+        list.forEach((extension, index) => {
+          if (!isNonEmptyString(extension) || extension.trim()[0] !== '.') {
+            problems.push(`assetExtensions.${kind}[${index}] must be a non-empty string starting with "."`);
+          }
+        });
+      });
+    }
+
+    if (cfg.assetLimits !== undefined) {
+      const limits = cfg.assetLimits && typeof cfg.assetLimits === 'object' ? cfg.assetLimits : {};
+      ['maxPerKind', 'maxTotal'].forEach((name) => {
+        if (!Number.isInteger(limits[name]) || limits[name] <= 0) {
+          problems.push(`assetLimits.${name} must be a positive integer`);
+        }
+      });
+      if (Number.isInteger(limits.maxPerKind) && Number.isInteger(limits.maxTotal)
+        && limits.maxTotal < limits.maxPerKind) {
+        problems.push('assetLimits.maxTotal must be greater than or equal to assetLimits.maxPerKind');
+      }
+    }
+
+    if (cfg.placeholder !== undefined) {
+      const placeholder = cfg.placeholder && typeof cfg.placeholder === 'object' ? cfg.placeholder : {};
+      ['imageFill', 'videoFill', 'strokeColor', 'textColor', 'videoTextColor'].forEach((name) => {
+        const color = placeholder[name];
+        if (!Array.isArray(color) || color.length !== 3 || color.some((channel) => !Number.isFinite(channel))) {
+          problems.push(`placeholder.${name} must be an array of three finite color channels`);
+        }
+      });
+      if (!isPositiveFinite(placeholder.textSize)) problems.push('placeholder.textSize must be a positive finite number');
+      if (!isNonNegativeFinite(placeholder.strokeWeight)) {
+        problems.push('placeholder.strokeWeight must be a non-negative finite number');
+      }
+      if (!isPositiveFinite(placeholder.defaultVideoWidth)) {
+        problems.push('placeholder.defaultVideoWidth must be a positive finite number');
+      }
+      if (!isPositiveFinite(placeholder.defaultVideoHeight)) {
+        problems.push('placeholder.defaultVideoHeight must be a positive finite number');
+      }
+    }
+
     const images = cfg.images && typeof cfg.images === 'object' ? cfg.images : {};
     const videos = cfg.videos && typeof cfg.videos === 'object' ? cfg.videos : {};
     Object.keys(images).forEach((key) => {
