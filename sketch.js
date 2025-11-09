@@ -4,6 +4,7 @@
  * The sketch implementation lives in `src/`:
  *   src/config.js  -> `SketchConfig`  (canvas, enums, key bindings, manifest, UI config)
  *   src/assets.js  -> `SketchAssets`  (manifest path resolution, loading and playback)
+ *   src/loader.js  -> `SketchLoader`  (preload pipeline, validation, placeholders, retry)
  *   src/sketch.js  -> `SketchApp`     (state machine, pure helpers, lifecycle)
  *
  * `index.html` loads the modules in dependency order:
