@@ -49,4 +49,12 @@
   global.keyPressed = function () {
     app.keyPressed();
   };
+
+  // Manual retry hook for assets that failed to load (also available from the
+  // browser console: `retryFailedAssets()`).
+  if (typeof app.retryFailedAssets === 'function') {
+    global.retryFailedAssets = function (p5) {
+      return app.retryFailedAssets(p5);
+    };
+  }
 })(typeof globalThis !== 'undefined' ? globalThis : window);
