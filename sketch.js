@@ -8,7 +8,7 @@
  *   src/sketch.js  -> `SketchApp`     (state machine, pure helpers, lifecycle)
  *
  * `index.html` loads the modules in dependency order:
- * config -> assets -> sketch -> this file.
+ * config -> assets -> loader -> sketch -> this file.
  * This file only exposes the p5.js global-mode lifecycle hooks (including
  * keyboard controls handled by `SketchApp.keyPressed`).
  */
