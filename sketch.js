@@ -20,7 +20,7 @@
   if (!app) {
     if (global.console && typeof global.console.error === 'function') {
       global.console.error(
-        '[sketch] SketchApp is unavailable. Load src/config.js, src/assets.js and src/sketch.js before sketch.js.',
+        '[sketch] SketchApp is unavailable. Load src/config.js, src/assets.js, src/loader.js and src/sketch.js before sketch.js.',
       );
     }
     return;
