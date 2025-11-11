@@ -25,6 +25,7 @@
   const state = {
     images: Object.create(null),
     videos: Object.create(null),
+    placeholders: Object.create(null),
     loaded: false,
   };
 
