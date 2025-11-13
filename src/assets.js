@@ -119,6 +119,126 @@
     return resolveAssetPath(config.videos[key]);
   }
 
+  // -----------------------------------------------------------------------
+  // Placeholders for missing assets
+  // -----------------------------------------------------------------------
+
+  function drawPlaceholderShape(p, kind, label, x, y, width, height) {
+    if (!p || typeof p !== 'object') return false;
+    const style = config.placeholder;
+    const isVideo = kind === config.assetKinds.VIDEO;
+    const boxWidth = Number.isFinite(width) && width > 0 ? width : config.canvas.width;
+    const boxHeight = Number.isFinite(height) && height > 0 ? height : config.canvas.height;
+    const left = Number.isFinite(x) ? x : 0;
+    const top = Number.isFinite(y) ? y : 0;
+    const canRect = typeof p.rect === 'function';
+    const canText = typeof p.text === 'function';
+    if (!canRect && !canText) return false;
+
+    if (typeof p.push === 'function') p.push();
+    try {
+      if (canRect) {
+        if (typeof p.noStroke === 'function') p.noStroke();
+        if (typeof p.fill === 'function') p.fill(...(isVideo ? style.videoFill : style.imageFill));
+        p.rect(left, top, boxWidth, boxHeight);
+        if (typeof p.noFill === 'function') p.noFill();
+        if (typeof p.stroke === 'function') p.stroke(...style.strokeColor);
+        if (typeof p.strokeWeight === 'function') p.strokeWeight(style.strokeWeight);
+        p.rect(left, top, boxWidth, boxHeight);
+      }
+      if (canText) {
+        if (typeof p.noStroke === 'function') p.noStroke();
+        if (typeof p.fill === 'function') p.fill(...(isVideo ? style.videoTextColor : style.textColor));
+        if (typeof p.textSize === 'function') p.textSize(style.textSize);
+        if (typeof p.textAlign === 'function' && p.CENTER !== undefined) p.textAlign(p.CENTER, p.CENTER);
+        p.text(label, left + boxWidth / 2, top + boxHeight / 2);
+      }
+      return true;
+    } catch (error) {
+      warnOnce(`placeholder for ${kind} "${label}" could not be drawn: ${describeError(error)}`);
+      return false;
+    } finally {
+      if (typeof p.pop === 'function') p.pop();
+    }
+  }
+
+  /**
+   * Creates a drawable placeholder for an asset that could not be loaded.
+   *
+   * The returned descriptor exposes `draw(p, x, y, width, height)` which paints
+   * a labelled box through the p5 rendering API (and degrades to a no-op when
+   * the host object cannot draw rectangles or text).
+   *
+   * @param {string} key logical manifest key.
+   * @param {string} kind `config.assetKinds.IMAGE` or `.VIDEO`.
+   * @param {string|null} [path] resolved path that failed to load.
+   * @param {string} [message] human-readable failure reason.
+   * @returns {Readonly<object>} frozen placeholder descriptor.
+   */
+  function createPlaceholder(key, kind, path, message) {
+    const safeKey = typeof key === 'string' && key.trim() ? key.trim() : 'unknown';
+    const safeKind = kind === config.assetKinds.VIDEO ? config.assetKinds.VIDEO : config.assetKinds.IMAGE;
+    const isVideo = safeKind === config.assetKinds.VIDEO;
+    const safePath = typeof path === 'string' && path ? path : null;
+    const reason = typeof message === 'string' && message ? message : 'asset unavailable';
+    const label = `missing ${safeKind}: ${safeKey}`;
+
+    return Object.freeze({
+      isPlaceholder: true,
+      key: safeKey,
+      kind: safeKind,
+      path: safePath,
+      message: reason,
+      label,
+      width: isVideo ? config.placeholder.defaultVideoWidth : config.canvas.width,
+      height: isVideo ? config.placeholder.defaultVideoHeight : config.canvas.height,
+      draw(p, x, y, width, height) {
+        return drawPlaceholderShape(p, safeKind, label, x, y, width, height);
+      },
+    });
+  }
+
+  /** Registers (or clears, when `placeholder` is `null`) a placeholder. */
+  function setPlaceholder(key, placeholder) {
+    if (typeof key !== 'string' || key.length === 0) return null;
+    if (placeholder === null || placeholder === undefined) {
+      delete state.placeholders[key];
+      return null;
+    }
+    if (typeof placeholder !== 'object') return null;
+    state.placeholders[key] = placeholder;
+    return placeholder;
+  }
+
+  /** Returns the placeholder registered for a key, or `null`. */
+  function getPlaceholder(key) {
+    if (typeof key !== 'string' || key.length === 0) return null;
+    return state.placeholders[key] || null;
+  }
+
+  /** Drops every registered placeholder. */
+  function clearPlaceholders() {
+    state.placeholders = Object.create(null);
+  }
+
+  /**
+   * Returns the loaded image for `key`, falling back to its placeholder when
+   * the asset is missing, or `null` when neither exists.
+   */
+  function getImageOrPlaceholder(key) {
+    if (typeof key !== 'string' || key.length === 0) return null;
+    return state.images[key] || state.placeholders[key] || null;
+  }
+
+  /**
+   * Returns the loaded video for `key`, falling back to its placeholder when
+   * the asset is missing, or `null` when neither exists.
+   */
+  function getVideoOrPlaceholder(key) {
+    if (typeof key !== 'string' || key.length === 0) return null;
+    return state.videos[key] || state.placeholders[key] || null;
+  }
+
   /**
    * Builds (and caches) the resolved asset manifest.
    *
