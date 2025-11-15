@@ -354,6 +354,41 @@
     return { images, videos };
   }
 
+  /**
+   * Replaces the loaded asset registry (used by the preload pipeline in
+   * `src/loader.js`). Only truthy entries are kept; placeholders whose key now
+   * has a real asset are removed.
+   *
+   * @param {{ images?: object, videos?: object }} loaded loaded asset maps.
+   * @returns {{ images: object, videos: object }} the stored maps.
+   */
+  function applyLoaded(loaded) {
+    const source = loaded && typeof loaded === 'object' ? loaded : {};
+    const images = Object.create(null);
+    const videos = Object.create(null);
+
+    if (source.images && typeof source.images === 'object') {
+      Object.keys(source.images).forEach((key) => {
+        if (source.images[key]) images[key] = source.images[key];
+      });
+    }
+    if (source.videos && typeof source.videos === 'object') {
+      Object.keys(source.videos).forEach((key) => {
+        if (source.videos[key]) videos[key] = source.videos[key];
+      });
+    }
+
+    state.images = images;
+    state.videos = videos;
+    state.loaded = true;
+
+    Object.keys(state.placeholders).forEach((key) => {
+      if (images[key] || videos[key]) delete state.placeholders[key];
+    });
+
+    return { images, videos };
+  }
+
   /** Returns a loaded image, or `null` when the key is invalid or missing. */
   function getImage(key) {
     if (typeof key !== 'string' || key.length === 0) {
