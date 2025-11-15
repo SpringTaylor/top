@@ -435,6 +435,7 @@
   function reset() {
     state.images = Object.create(null);
     state.videos = Object.create(null);
+    state.placeholders = Object.create(null);
     state.loaded = false;
     warned.clear();
   }
