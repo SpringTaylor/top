@@ -431,7 +431,7 @@
     });
   }
 
-  /** Clears all loaded assets and warnings (mainly useful for tests). */
+  /** Clears all loaded assets, placeholders and warnings (mainly for tests). */
   function reset() {
     state.images = Object.create(null);
     state.videos = Object.create(null);
