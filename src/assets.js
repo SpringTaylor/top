@@ -451,6 +451,7 @@
     hasVideo,
     // loading & lookup
     loadAll,
+    applyLoaded,
     getImage,
     getVideo,
     isLoaded,
