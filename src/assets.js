@@ -455,6 +455,13 @@
     getImage,
     getVideo,
     isLoaded,
+    // placeholders
+    createPlaceholder,
+    setPlaceholder,
+    getPlaceholder,
+    clearPlaceholders,
+    getImageOrPlaceholder,
+    getVideoOrPlaceholder,
     // playback
     syncPlayback,
     reset,
