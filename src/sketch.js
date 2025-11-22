@@ -27,6 +27,7 @@
 
     if (!config) throw new Error('SketchApp requires src/config.js to be loaded first.');
     if (!assets) throw new Error('SketchApp requires src/assets.js to be loaded first.');
+    if (!loader) throw new Error('SketchApp requires src/loader.js to be loaded first.');
 
     const SCENE_STATES = config.sceneStates;
     const VIDEO_FIT = config.videoFit;
