@@ -22,7 +22,7 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = app;
 })(
   typeof globalThis !== 'undefined' ? globalThis : window,
-  function factory(global, config, assets) {
+  function factory(global, config, assets, loader) {
     'use strict';
 
     if (!config) throw new Error('SketchApp requires src/config.js to be loaded first.');
