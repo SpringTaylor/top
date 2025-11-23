@@ -248,10 +248,7 @@
       drawProgressBar(p);
       drawEyes(p, config.eyes.x, config.eyes.y);
 
-      if (state.showPopup) {
-        const popup = assets.getImage(config.popupImageKey);
-        if (popup) p.image(popup, 0, 0, p.width, p.height);
-      }
+      if (state.showPopup) drawSceneImage(p, config.popupImageKey);
     }
 
     function mouseMoved() {
