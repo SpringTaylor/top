@@ -202,6 +202,10 @@
     // p5.js lifecycle
     // ---------------------------------------------------------------------
 
+    /**
+     * Runs the preload pipeline: manifest validation, p5 loading callbacks,
+     * error aggregation, placeholders for missing assets and retry state.
+     */
     function preload() {
       assets.loadAll(global);
     }
