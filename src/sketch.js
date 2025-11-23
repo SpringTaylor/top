@@ -207,7 +207,17 @@
      * error aggregation, placeholders for missing assets and retry state.
      */
     function preload() {
-      assets.loadAll(global);
+      return loader.preloadAssets(global);
+    }
+
+    /** Snapshot of the asset preload pipeline (status, errors, retry keys). */
+    function getAssetLoadState() {
+      return loader.getLoadState();
+    }
+
+    /** Retries every asset that failed for a retryable reason. */
+    function retryFailedAssets(p5) {
+      return loader.retryFailed(p5 === undefined ? global : p5);
     }
 
     function setup() {
