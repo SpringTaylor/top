@@ -303,8 +303,13 @@
 
     function drawSceneImage(p, imageKey) {
       const image = assets.getImage(imageKey);
-      if (!image) return;
-      p.image(image, 0, 0, p.width, p.height);
+      if (image) {
+        p.image(image, 0, 0, p.width, p.height);
+        return true;
+      }
+      const placeholder = assets.getPlaceholder(imageKey);
+      if (placeholder) return placeholder.draw(p, 0, 0, p.width, p.height);
+      return false;
     }
 
     function drawActiveScene(p, hotspot) {
