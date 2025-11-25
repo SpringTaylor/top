@@ -315,6 +315,9 @@
     function drawActiveScene(p, hotspot) {
       drawSceneImage(p, hotspot.activeImageKey);
 
+      const box = hotspot.videoBox;
+      if (!box) return;
+
       const video = assets.getVideo(hotspot.videoKey);
       if (!video || !hotspot.videoBox) return;
 
