@@ -325,7 +325,6 @@
         return;
       }
 
-      const box = hotspot.videoBox;
       if (hotspot.videoFit === VIDEO_FIT.STRETCH) {
         p.image(video, box.x, box.y, box.width, box.height);
         return;
