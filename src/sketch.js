@@ -319,7 +319,11 @@
       if (!box) return;
 
       const video = assets.getVideo(hotspot.videoKey);
-      if (!video || !hotspot.videoBox) return;
+      if (!video) {
+        const placeholder = assets.getPlaceholder(hotspot.videoKey);
+        if (placeholder) placeholder.draw(p, box.x, box.y, box.width, box.height);
+        return;
+      }
 
       const box = hotspot.videoBox;
       if (hotspot.videoFit === VIDEO_FIT.STRETCH) {
