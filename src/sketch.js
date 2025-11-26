@@ -404,6 +404,8 @@
       // state
       getState,
       getSceneState,
+      getAssetLoadState,
+      retryFailedAssets,
       reset,
     };
   },
