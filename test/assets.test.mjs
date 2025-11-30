@@ -273,3 +273,99 @@ test('syncPlayback tolerates videos with broken playback methods', () => {
   });
   assert.equal(otherVideo.playing, false, 'other videos must still be stopped');
 });
+
+test('applyLoaded replaces the registry and clears placeholders for resolved keys', () => {
+  assets.reset();
+  assets.setPlaceholder('img1', assets.createPlaceholder('img1', 'image', config.images.img1, 'missing'));
+  assets.setPlaceholder('img2', assets.createPlaceholder('img2', 'image', config.images.img2, 'missing'));
+
+  const applied = assets.applyLoaded({
+    images: { img1: { src: config.images.img1 }, empty: null },
+    videos: { video: { src: config.videos.video }, absent: undefined },
+  });
+
+  assert.equal(assets.isLoaded(), true);
+  assert.equal(applied.images.img1.src, config.images.img1);
+  assert.equal('empty' in applied.images, false);
+  assert.equal('absent' in applied.videos, false);
+  assert.equal(assets.getImage('img1').src, config.images.img1);
+  assert.equal(assets.getVideo('video').src, config.videos.video);
+  assert.equal(assets.getPlaceholder('img1'), null, 'resolved key must drop its placeholder');
+  assert.ok(assets.getPlaceholder('img2'), 'unresolved key must keep its placeholder');
+
+  assets.reset();
+  const cleared = assets.applyLoaded(null);
+  assert.deepEqual(Object.keys(cleared.images), []);
+  assert.deepEqual(Object.keys(cleared.videos), []);
+  assert.equal(assets.isLoaded(), true);
+});
+
+test('placeholder registry falls back for missing assets and validates inputs', () => {
+  assets.reset();
+  assets.applyLoaded({ images: {}, videos: {} });
+
+  silenceWarnings(() => {
+    assert.equal(assets.getImageOrPlaceholder('img1'), null);
+    assert.equal(assets.getVideoOrPlaceholder('video1'), null);
+    assert.equal(assets.getImageOrPlaceholder(''), null);
+    assert.equal(assets.getImageOrPlaceholder(42), null);
+    assert.equal(assets.getVideoOrPlaceholder(null), null);
+  });
+
+  const imagePlaceholder = assets.createPlaceholder('img1', 'image', config.images.img1, 'missing');
+  const videoPlaceholder = assets.createPlaceholder('video1', 'video', config.videos.video1, 'missing');
+
+  assert.equal(assets.setPlaceholder('img1', imagePlaceholder), imagePlaceholder);
+  assert.equal(assets.setPlaceholder('video1', videoPlaceholder), videoPlaceholder);
+  assert.equal(assets.getPlaceholder('img1'), imagePlaceholder);
+  assert.equal(assets.getImageOrPlaceholder('img1'), imagePlaceholder);
+  assert.equal(assets.getVideoOrPlaceholder('video1'), videoPlaceholder);
+  assert.equal(assets.getPlaceholder('nope'), null);
+  assert.equal(assets.getPlaceholder(''), null);
+  assert.equal(assets.getPlaceholder(42), null);
+  assert.equal(assets.getImageOrPlaceholder('video1'), videoPlaceholder, 'placeholder lookup is key-based');
+
+  assert.equal(assets.setPlaceholder('img1', 'not-a-placeholder'), null);
+  assert.equal(assets.getPlaceholder('img1'), imagePlaceholder, 'invalid placeholder must be ignored');
+  assert.equal(assets.setPlaceholder('', imagePlaceholder), null);
+  assert.equal(assets.setPlaceholder('img1', null), null);
+  assert.equal(assets.getPlaceholder('img1'), null);
+
+  // A real asset always wins over a placeholder registered for the same key.
+  assets.applyLoaded({ images: { img1: { src: config.images.img1 } }, videos: {} });
+  assets.setPlaceholder('img1', imagePlaceholder);
+  assert.equal(assets.getImageOrPlaceholder('img1').src, config.images.img1);
+
+  assets.clearPlaceholders();
+  assert.equal(assets.getPlaceholder('video1'), null);
+});
+
+test('reset clears placeholders as well as loaded assets', () => {
+  assets.reset();
+  assets.setPlaceholder('img1', assets.createPlaceholder('img1', 'image', config.images.img1, 'missing'));
+  assets.loadAll(createFakeP5());
+  assert.ok(assets.getPlaceholder('img1'));
+
+  assets.reset();
+  assert.equal(assets.getPlaceholder('img1'), null);
+  assert.equal(assets.isLoaded(), false);
+});
+
+test('createPlaceholder draws kind-specific styling', () => {
+  const fills = [];
+  const p5 = {
+    fill(...args) {
+      fills.push(args);
+    },
+    noStroke() {},
+    rect() {},
+    text() {},
+  };
+
+  const placeholder = assets.createPlaceholder('video1', 'video', config.videos.video1, 'missing');
+  assert.equal(placeholder.draw(p5, 0, 0, 100, 50), true);
+  assert.deepEqual(fills[0], config.placeholder.videoFill);
+  assert.deepEqual(fills[1], config.placeholder.videoTextColor);
+  assert.equal(placeholder.width, config.placeholder.defaultVideoWidth);
+  assert.equal(placeholder.height, config.placeholder.defaultVideoHeight);
+});
