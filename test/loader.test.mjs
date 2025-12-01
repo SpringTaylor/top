@@ -465,3 +465,240 @@ test('preloadAssets survives a partially broken manifest', () => {
   assert.equal(retried.counts.failed, 4);
   assert.equal(retried.entries.every((entry) => entry.attempts === 1), true);
 });
+
+test('preloadAssets reports manifest-level problems without dropping valid entries', () => {
+  const state = silenceWarnings(() => loader.preloadAssets(createSyncP5(), {
+    manifest: { images: { good: 'good.png' }, videos: 'not-a-map' },
+  }));
+
+  assert.equal(state.status, LOAD_STATUS.PARTIAL);
+  assert.equal(state.counts.total, 1);
+  assert.equal(state.counts.loaded, 1);
+  assert.equal(state.errors.length, 1);
+  assert.equal(state.errors[0].code, ERROR_CODES.INVALID_MANIFEST);
+  assert.equal(state.errors[0].kind, 'video');
+  assert.ok(assets.getImage('good'));
+});
+
+test('preloadAssets treats an empty manifest as failed without throwing', () => {
+  const state = silenceWarnings(() => loader.preloadAssets(createSyncP5(), {
+    manifest: { images: {}, videos: {} },
+  }));
+
+  assert.equal(state.status, LOAD_STATUS.FAILED);
+  assert.equal(state.counts.total, 0);
+  assert.equal(state.errors[0].code, ERROR_CODES.EMPTY_MANIFEST);
+});
+
+test('the first synchronous callback outcome wins for an entry', () => {
+  const p5 = {
+    loadImage() {
+      return null; // forces the empty-result path unless callbacks already settled
+    },
+  };
+  const settleBoth = {
+    loadImage(src, success, failure) {
+      if (src === config.images.img1) {
+        success({ src });
+        failure(new Error('late failure'));
+      } else if (src === config.images.img2) {
+        failure(new Error('first failure'));
+        success({ src });
+      } else {
+        return { src };
+      }
+    },
+  };
+
+  const state = silenceWarnings(() => loader.preloadAssets(settleBoth));
+  const img1 = state.entries.find((entry) => entry.key === 'img1');
+  const img2 = state.entries.find((entry) => entry.key === 'img2');
+  assert.equal(img1.status, 'loaded');
+  assert.equal(img2.status, 'failed');
+  assert.equal(img2.error.message, 'first failure');
+  assert.equal(state.errors.filter((error) => error.key === 'img2').length, 1);
+
+  assert.equal(silenceWarnings(() => loader.preloadAssets(p5)).status, LOAD_STATUS.FAILED);
+});
+
+test('video element errors after a synchronous load flip the entry to retryable failed', () => {
+  const listeners = [];
+  const p5 = createSyncP5();
+  const originalCreateVideo = p5.createVideo;
+  p5.createVideo = (src) => {
+    const video = originalCreateVideo(src);
+    video.elt = {
+      addEventListener(type, handler) {
+        if (type === 'error') listeners.push(handler);
+      },
+    };
+    return video;
+  };
+
+  const loaded = silenceWarnings(() => loader.preloadAssets(p5));
+  assert.equal(loaded.status, LOAD_STATUS.COMPLETE);
+  assert.equal(listeners.length, Object.keys(config.videos).length);
+
+  silenceWarnings(() => {
+    listeners[0]({ target: { error: new Error('codec unsupported') } });
+  });
+
+  const state = loader.getLoadState();
+  assert.equal(state.status, LOAD_STATUS.PARTIAL);
+  assert.equal(state.counts.failed, 1);
+  assert.equal(state.counts.placeholders, 1);
+  assert.equal(state.errors.length, 1);
+  assert.equal(state.errors[0].code, ERROR_CODES.LOAD_ERROR);
+  assert.equal(state.errors[0].message, 'codec unsupported');
+  assert.equal(state.errors[0].kind, 'video');
+  const failedKey = state.errors[0].key;
+  assert.ok(state.retryable.includes(failedKey));
+  assert.equal(assets.getVideo(failedKey), null);
+  const placeholder = assets.getPlaceholder(failedKey);
+  assert.equal(placeholder.kind, 'video');
+  assert.equal(assets.getVideoOrPlaceholder(failedKey), placeholder);
+
+  // Stale listeners from the failed element must not trigger a second failure.
+  silenceWarnings(() => {
+    listeners[0]({ target: { error: new Error('stale event') } });
+  });
+  assert.equal(loader.getErrors().length, 1);
+
+  const retried = silenceWarnings(() => loader.retryFailed(createSyncP5()));
+  assert.equal(retried.status, LOAD_STATUS.COMPLETE);
+  assert.ok(assets.getVideo(failedKey));
+  assert.equal(assets.getPlaceholder(failedKey), null);
+});
+
+// ---------------------------------------------------------------------------
+// Load state & placeholder drawing
+// ---------------------------------------------------------------------------
+
+test('getLoadState returns frozen snapshots and reset clears the pipeline', () => {
+  loader.preloadAssets(createSyncP5());
+  const state = loader.getLoadState();
+
+  assert.equal(Object.isFrozen(state), true);
+  assert.equal(Object.isFrozen(state.counts), true);
+  assert.equal(Object.isFrozen(state.errors), true);
+  assert.equal(Object.isFrozen(state.entries), true);
+  assert.equal(Object.isFrozen(state.retryable), true);
+  assert.throws(() => {
+    state.status = 'tampered';
+  }, TypeError);
+
+  loader.reset();
+  const idle = loader.getLoadState();
+  assert.equal(idle.status, LOAD_STATUS.IDLE);
+  assert.equal(idle.complete, false);
+  assert.equal(idle.counts.total, 0);
+  assert.equal(idle.counts.loaded, 0);
+  assert.deepEqual(idle.errors, []);
+  assert.equal(loader.isComplete(), false);
+  assert.equal(loader.getPlaceholder('img1'), null);
+});
+
+test('placeholder descriptors describe the missing asset and draw with p5', () => {
+  const placeholder = assets.createPlaceholder('img1', 'image', config.images.img1, 'not found');
+
+  assert.equal(Object.isFrozen(placeholder), true);
+  assert.equal(placeholder.isPlaceholder, true);
+  assert.equal(placeholder.key, 'img1');
+  assert.equal(placeholder.kind, 'image');
+  assert.equal(placeholder.path, config.images.img1);
+  assert.equal(placeholder.message, 'not found');
+  assert.equal(placeholder.label, 'missing image: img1');
+  assert.equal(placeholder.width, config.canvas.width);
+  assert.equal(placeholder.height, config.canvas.height);
+
+  const calls = [];
+  const p5 = {
+    CENTER: 'center',
+    push: () => calls.push('push'),
+    pop: () => calls.push('pop'),
+    fill: (...args) => calls.push(['fill', ...args]),
+    noFill: () => calls.push('noFill'),
+    noStroke: () => calls.push('noStroke'),
+    stroke: (...args) => calls.push(['stroke', ...args]),
+    strokeWeight: (weight) => calls.push(['strokeWeight', weight]),
+    rect: (...args) => calls.push(['rect', ...args]),
+    text: (...args) => calls.push(['text', ...args]),
+    textSize: (size) => calls.push(['textSize', size]),
+    textAlign: (...args) => calls.push(['textAlign', ...args]),
+  };
+
+  assert.equal(placeholder.draw(p5, 10, 20, 300, 150), true);
+  assert.equal(calls[0], 'push');
+  assert.equal(calls[calls.length - 1], 'pop');
+  const rects = calls.filter((call) => Array.isArray(call) && call[0] === 'rect');
+  assert.equal(rects.length, 2);
+  assert.deepEqual(rects[0].slice(1), [10, 20, 300, 150]);
+  const texts = calls.filter((call) => Array.isArray(call) && call[0] === 'text');
+  assert.equal(texts.length, 1);
+  assert.deepEqual(texts[0].slice(1), ['missing image: img1', 160, 95]);
+  assert.ok(calls.some((call) => Array.isArray(call) && call[0] === 'strokeWeight' && call[1] === config.placeholder.strokeWeight));
+});
+
+test('placeholder drawing degrades safely on minimal or failing p5 hosts', () => {
+  const placeholder = assets.createPlaceholder('clip', 'video', 'clip.mp4', undefined);
+  assert.equal(placeholder.kind, 'video');
+  assert.equal(placeholder.width, config.placeholder.defaultVideoWidth);
+  assert.equal(placeholder.height, config.placeholder.defaultVideoHeight);
+  assert.equal(placeholder.path, 'clip.mp4');
+  assert.equal(placeholder.message, 'asset unavailable');
+
+  assert.equal(placeholder.draw(null), false);
+  assert.equal(placeholder.draw(undefined), false);
+  assert.equal(placeholder.draw({}), false, 'hosts without rect/text are a no-op');
+
+  const throwing = {
+    rect() {
+      throw new Error('no canvas yet');
+    },
+  };
+  assert.equal(silenceWarnings(() => placeholder.draw(throwing)), false);
+
+  const fallback = assets.createPlaceholder('', 'weird', 42, null);
+  assert.equal(fallback.key, 'unknown');
+  assert.equal(fallback.kind, 'image');
+  assert.equal(fallback.path, null);
+  assert.equal(fallback.message, 'asset unavailable');
+});
+
+// ---------------------------------------------------------------------------
+// SketchApp integration
+// ---------------------------------------------------------------------------
+
+test('SketchApp.preload delegates to the pipeline and can retry missing assets', () => {
+  assets.reset();
+  loader.reset();
+
+  const savedLoadImage = Object.getOwnPropertyDescriptor(globalThis, 'loadImage');
+  const savedCreateVideo = Object.getOwnPropertyDescriptor(globalThis, 'createVideo');
+
+  try {
+    delete globalThis.loadImage;
+    delete globalThis.createVideo;
+
+    silenceWarnings(() => {
+      const returned = app.preload();
+      assert.equal(returned.status, LOAD_STATUS.FAILED);
+
+      const failedState = app.getAssetLoadState();
+      assert.equal(failedState.status, LOAD_STATUS.FAILED);
+      assert.equal(failedState.counts.failed, TOTAL_ASSETS);
+      assert.equal(failedState.counts.placeholders, TOTAL_ASSETS);
+      assert.equal(failedState.retryable.length, TOTAL_ASSETS);
+
+      const retried = app.retryFailedAssets(createSyncP5());
+      assert.equal(retried.status, LOAD_STATUS.COMPLETE);
+      assert.equal(retried.hasErrors, false);
+      assert.ok(assets.getImage('img1'));
+      assert.ok(assets.getVideo('video1'));
+    });
+  } finally {
+    if (savedLoadImage) Object.defineProperty(globalThis, 'loadImage', savedLoadImage);
+    if (savedCreateVideo) Object.defineProperty(globalThis, 'createVideo', savedCreateVideo);
+    app.reset();
+  }
+});
