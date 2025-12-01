@@ -244,3 +244,224 @@ test('preloadAssets loads every manifest asset synchronously', () => {
   assert.equal(loader.getStatus(), LOAD_STATUS.COMPLETE);
   assert.equal(loader.getPlaceholder('img1'), null);
 });
+
+test('preloadAssets waits for p5 callbacks and aggregates async failures', () => {
+  const p5 = createCallbackP5();
+  const initial = loader.preloadAssets(p5);
+
+  assert.equal(initial.status, LOAD_STATUS.LOADING);
+  assert.equal(initial.complete, false);
+  assert.equal(initial.counts.pending, TOTAL_ASSETS);
+  assert.equal(p5.calls.length, TOTAL_ASSETS);
+
+  silenceWarnings(() => {
+    settleCalls(p5.calls, (call) => {
+      if (call.src === config.images.img1) return { type: 'error', message: 'not found' };
+      return 'success';
+    });
+  });
+
+  const state = loader.getLoadState();
+  assert.equal(state.status, LOAD_STATUS.PARTIAL);
+  assert.equal(state.complete, false);
+  assert.equal(state.hasErrors, true);
+  assert.equal(state.counts.loaded, TOTAL_ASSETS - 1);
+  assert.equal(state.counts.failed, 1);
+  assert.equal(state.counts.pending, 0);
+  assert.equal(state.counts.placeholders, 1);
+  assert.equal(state.errors.length, 1);
+
+  const [error] = state.errors;
+  assert.equal(error.code, ERROR_CODES.LOAD_ERROR);
+  assert.equal(error.kind, 'image');
+  assert.equal(error.key, 'img1');
+  assert.equal(error.path, config.images.img1);
+  assert.match(error.message, /error/);
+
+  assert.deepEqual(state.retryable, ['img1']);
+  const failed = state.entries.find((entry) => entry.key === 'img1');
+  assert.equal(failed.status, 'failed');
+  assert.equal(failed.retryable, true);
+  assert.equal(failed.hasPlaceholder, true);
+
+  assert.equal(assets.getImage('img1'), null);
+  assert.ok(assets.getImage('img2'));
+  const placeholder = assets.getPlaceholder('img1');
+  assert.equal(placeholder.isPlaceholder, true);
+  assert.equal(placeholder.kind, 'image');
+  assert.equal(placeholder.path, config.images.img1);
+  assert.equal(assets.getImageOrPlaceholder('img1'), placeholder);
+  assert.equal(loader.getPlaceholder('img1'), placeholder);
+});
+
+test('retryFailed reloads failed entries and clears their placeholders', () => {
+  const p5 = createCallbackP5();
+  loader.preloadAssets(p5);
+  silenceWarnings(() => {
+    settleCalls(p5.calls, (call) => (call.src === config.images.img2 ? 'network down' : 'success'));
+  });
+
+  assert.equal(loader.getLoadState().status, LOAD_STATUS.PARTIAL);
+  assert.equal(loader.getLoadState().counts.failed, 1);
+
+  const fixed = createSyncP5();
+  const retried = silenceWarnings(() => loader.retryFailed(fixed));
+
+  assert.equal(retried.status, LOAD_STATUS.COMPLETE);
+  assert.equal(retried.complete, true);
+  assert.equal(retried.hasErrors, false);
+  assert.equal(retried.counts.loaded, TOTAL_ASSETS);
+  assert.equal(retried.counts.failed, 0);
+  assert.equal(retried.counts.placeholders, 0);
+  assert.deepEqual(retried.errors, []);
+  assert.deepEqual(retried.retryable, []);
+
+  const entry = retried.entries.find((item) => item.key === 'img2');
+  assert.equal(entry.status, 'loaded');
+  assert.equal(entry.attempts, 2);
+  assert.equal(entry.hasPlaceholder, false);
+  assert.equal(assets.getPlaceholder('img2'), null);
+  assert.equal(assets.getImage('img2').src, config.images.img2);
+
+  // A second retry with nothing failed must be a no-op.
+  const again = loader.retryFailed(fixed);
+  assert.equal(again.status, LOAD_STATUS.COMPLETE);
+  assert.equal(again.entries.find((item) => item.key === 'img2').attempts, 2);
+});
+
+test('retryEntry retries a single failed asset only', () => {
+  const p5 = createCallbackP5();
+  loader.preloadAssets(p5);
+  silenceWarnings(() => {
+    settleCalls(p5.calls, (call) => {
+      if (call.src === config.images.img1 || call.src === config.videos.video1) return 'broken';
+      return 'success';
+    });
+  });
+
+  assert.equal(loader.getLoadState().counts.failed, 2);
+
+  const fixed = createSyncP5();
+  const afterImage = silenceWarnings(() => loader.retryEntry('image', 'img1', fixed));
+
+  assert.equal(afterImage.status, LOAD_STATUS.PARTIAL);
+  assert.equal(afterImage.counts.failed, 1);
+  assert.equal(afterImage.counts.loaded, TOTAL_ASSETS - 1);
+  assert.deepEqual(afterImage.retryable, ['video1']);
+  assert.ok(assets.getImage('img1'));
+  assert.equal(assets.getPlaceholder('img1'), null);
+  assert.equal(assets.getVideo('video1'), null);
+  assert.ok(assets.getPlaceholder('video1'));
+
+  const afterVideo = silenceWarnings(() => loader.retryEntry('video', 'video1', fixed));
+  assert.equal(afterVideo.status, LOAD_STATUS.COMPLETE);
+  assert.ok(assets.getVideo('video1'));
+  assert.equal(assets.getVideo('video1').hidden, true);
+
+  // Unknown or already-loaded entries are ignored.
+  const noop = loader.retryEntry('video', 'does-not-exist', fixed);
+  assert.equal(noop.status, LOAD_STATUS.COMPLETE);
+  assert.equal(loader.retryEntry('video', 'video1', fixed).entries.find((e) => e.key === 'video1').attempts, 2);
+});
+
+test('preloadAssets records thrown errors, empty results and missing loader APIs', () => {
+  const failing = {
+    loadImage(src, success, failure) {
+      if (src === config.images.img1) throw new Error('boom');
+      if (src === config.images.img2) return null;
+      if (src === config.images.img3) {
+        failure(new Error('403 forbidden'));
+        return undefined;
+      }
+      return { src };
+    },
+  };
+
+  const state = silenceWarnings(() => loader.preloadAssets(failing));
+
+  assert.equal(state.status, LOAD_STATUS.PARTIAL);
+  assert.equal(state.hasErrors, true);
+  assert.equal(state.counts.failed, 3 + Object.keys(config.videos).length);
+  assert.equal(state.counts.loaded, Object.keys(config.images).length - 3);
+  assert.equal(state.counts.placeholders, state.counts.failed);
+
+  const byKey = new Map(state.errors.map((error) => [`${error.kind}:${error.key}`, error]));
+  assert.equal(byKey.get('image:img1').code, ERROR_CODES.LOAD_ERROR);
+  assert.equal(byKey.get('image:img1').message, 'boom');
+  assert.equal(byKey.get('image:img2').code, ERROR_CODES.EMPTY_RESULT);
+  assert.equal(byKey.get('image:img3').code, ERROR_CODES.LOAD_ERROR);
+  assert.equal(byKey.get('image:img3').message, '403 forbidden');
+  for (const key of Object.keys(config.videos)) {
+    const error = byKey.get(`video:${key}`);
+    assert.equal(error.code, ERROR_CODES.LOADER_UNAVAILABLE);
+    assert.match(error.message, /createVideo is unavailable/);
+  }
+  for (const key of ['img1', 'img2', 'img3']) {
+    assert.ok(state.retryable.includes(key), `${key} should stay retryable`);
+    assert.ok(assets.getPlaceholder(key), `${key} should have a placeholder`);
+  }
+  assert.equal(assets.getPlaceholder('img4'), null);
+  assert.ok(assets.getImage('img4'));
+});
+
+test('preloadAssets fails gracefully when the p5 object exposes no loaders', () => {
+  const state = silenceWarnings(() => loader.preloadAssets({}));
+
+  assert.equal(state.status, LOAD_STATUS.FAILED);
+  assert.equal(state.complete, false);
+  assert.equal(state.counts.loaded, 0);
+  assert.equal(state.counts.failed, TOTAL_ASSETS);
+  assert.equal(state.counts.placeholders, TOTAL_ASSETS);
+  assert.equal(state.errors.length, TOTAL_ASSETS);
+  for (const error of state.errors) assert.equal(error.code, ERROR_CODES.LOADER_UNAVAILABLE);
+  assert.equal(state.retryable.length, TOTAL_ASSETS);
+
+  const retried = silenceWarnings(() => loader.retryFailed(createSyncP5()));
+  assert.equal(retried.status, LOAD_STATUS.COMPLETE);
+  assert.equal(retried.counts.loaded, TOTAL_ASSETS);
+});
+
+test('preloadAssets survives a partially broken manifest', () => {
+  assets.reset();
+  loader.reset();
+  const p5 = createSyncP5();
+  const manifest = {
+    images: {
+      good: 'good.png',
+      wrongKind: 'clip.mp4',
+      badExt: 'poster.txt',
+      duplicate: 'good.png',
+      badPath: '../escape.png',
+    },
+    videos: {
+      ok: 'ok.mp4',
+    },
+  };
+
+  const state = silenceWarnings(() => loader.preloadAssets(p5, { manifest }));
+
+  assert.equal(state.status, LOAD_STATUS.PARTIAL);
+  assert.equal(state.counts.loaded, 2);
+  assert.equal(state.counts.failed, 4);
+  assert.equal(state.counts.placeholders, 4);
+  assert.equal(state.errors.length, 4);
+  assert.deepEqual(state.retryable, [], 'validation failures are not retryable');
+
+  const codes = new Set(state.errors.map((error) => error.code));
+  assert.ok(codes.has(ERROR_CODES.TYPE_MISMATCH));
+  assert.ok(codes.has(ERROR_CODES.INVALID_EXTENSION));
+  assert.ok(codes.has(ERROR_CODES.DUPLICATE_PATH));
+  assert.ok(codes.has(ERROR_CODES.INVALID_PATH));
+
+  assert.ok(assets.getImage('good'));
+  assert.ok(assets.getVideo('ok'));
+  for (const key of ['wrongKind', 'badExt', 'duplicate', 'badPath']) {
+    assert.equal(assets.getImage(key), null);
+    assert.ok(assets.getPlaceholder(key), `${key} should have a placeholder`);
+  }
+
+  // Non-retryable validation failures are left untouched by retryFailed.
+  const retried = loader.retryFailed(createSyncP5());
+  assert.equal(retried.counts.failed, 4);
+  assert.equal(retried.entries.every((entry) => entry.attempts === 1), true);
+});
