@@ -2,7 +2,7 @@
  * Sketch state machine, pure geometry helpers and p5.js lifecycle hooks.
  *
  * Load order: src/config.js -> src/assets.js -> src/loader.js ->
- * src/sketch.js -> sketch.js.
+ * src/errors.js -> src/ui/errorOverlay.js -> src/sketch.js -> sketch.js.
  * The pure helpers (`findHotspotAt`, `computeAspectFit`,
  * `computeProgressVertices`) and state query (`getSceneState`) live on
  * `SketchApp` so they can be unit tested without a real p5.js instance.
