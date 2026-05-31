@@ -17,7 +17,7 @@
   const loader = global.SketchLoader || (typeof require === 'function' ? require('./loader.js') : null);
   const errors = global.SketchErrors || (typeof require === 'function' ? require('./errors.js') : null);
 
-  const app = factory(global, config, assets, loader);
+  const app = factory(global, config, assets, loader, errors);
 
   global.SketchApp = app;
   if (typeof module !== 'undefined' && module.exports) module.exports = app;
