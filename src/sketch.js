@@ -15,6 +15,7 @@
   const config = global.SketchConfig || (typeof require === 'function' ? require('./config.js') : null);
   const assets = global.SketchAssets || (typeof require === 'function' ? require('./assets.js') : null);
   const loader = global.SketchLoader || (typeof require === 'function' ? require('./loader.js') : null);
+  const errors = global.SketchErrors || (typeof require === 'function' ? require('./errors.js') : null);
 
   const app = factory(global, config, assets, loader);
 
