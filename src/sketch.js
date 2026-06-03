@@ -34,6 +34,7 @@
     const SCENE_STATES = config.sceneStates;
     const VIDEO_FIT = config.videoFit;
     const KEYS = config.keys;
+    const ERROR_CODES = errors.ERROR_CODES;
 
     const state = {
       hoveredHotspotId: null,
