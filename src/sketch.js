@@ -45,6 +45,63 @@
       showPopup: false,
     };
 
+    const warned = new Set();
+
+    // ---------------------------------------------------------------------
+    // Boundary guards and structured logging
+    // ---------------------------------------------------------------------
+
+    /** Reports a boundary warning once per distinct message. */
+    function warnOnce(message, code, details) {
+      if (warned.has(message)) return;
+      warned.add(message);
+      errors.warn(message, {
+        code: code || ERROR_CODES.INVALID_INPUT,
+        source: 'sketch',
+        details,
+      });
+    }
+
+    /** Reports an error through the structured error log. */
+    function reportError(input, code, details) {
+      return errors.error(input, {
+        code: code || ERROR_CODES.RUNTIME,
+        source: 'sketch',
+        details,
+      });
+    }
+
+    /** True for finite numbers strictly greater than zero. */
+    function isPositiveSize(value) {
+      return typeof value === 'number' && Number.isFinite(value) && value > 0;
+    }
+
+    /**
+     * A canvas is renderable only when the p5 host exists and reports a
+     * positive, finite width and height (zero-size window / DOM missing).
+     */
+    function isCanvasReady(p) {
+      return Boolean(p) && isPositiveSize(p.width) && isPositiveSize(p.height);
+    }
+
+    /**
+     * Reads the pointer position from the p5 host. Returns `null` when the
+     * coordinates are missing or not finite numbers (invalid pointer event).
+     *
+     * @param {object} [p] p5 host; defaults to the global p5 scope.
+     * @returns {{ x: number, y: number }|null} pointer position or `null`.
+     */
+    function readPointer(p) {
+      const host = p === undefined ? global : p;
+      if (!host || typeof host !== 'object') return null;
+      const x = host.mouseX;
+      const y = host.mouseY;
+      if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) {
+        return null;
+      }
+      return { x, y };
+    }
+
     // ---------------------------------------------------------------------
     // Pure helpers
     // ---------------------------------------------------------------------
