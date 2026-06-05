@@ -113,6 +113,42 @@
     }
 
     /**
+     * Resolves a hotspot reference used by keyboard shortcuts, pointer events
+     * or external callers: an id string, a zero-based numeric index (bounds
+     * checked against `config.hotspots`) or a hotspot-like object with an `id`.
+     *
+     * @param {string|number|object} target hotspot reference.
+     * @returns {object|null} declared hotspot, or `null` when unknown or the
+     *   index is out of range.
+     */
+    function resolveHotspot(target) {
+      if (typeof target === 'string') return findHotspot(target);
+      if (typeof target === 'number') {
+        if (!Number.isInteger(target)) {
+          warnOnce(
+            `hotspot index ${String(target)} is not an integer`,
+            ERROR_CODES.INVALID_INPUT,
+            { index: target },
+          );
+          return null;
+        }
+        if (target < 0 || target >= config.hotspots.length) {
+          warnOnce(
+            `hotspot index ${target} is out of range (0..${config.hotspots.length - 1})`,
+            ERROR_CODES.OUT_OF_RANGE,
+            { index: target, count: config.hotspots.length },
+          );
+          return null;
+        }
+        return config.hotspots[target] || null;
+      }
+      if (target && typeof target === 'object' && typeof target.id === 'string') {
+        return findHotspot(target.id);
+      }
+      return null;
+    }
+
+    /**
      * Returns the first hotspot whose center is within `radius` of (x, y).
      * Hotspot order wins when two centers overlap.
      */
