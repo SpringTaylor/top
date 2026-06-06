@@ -317,8 +317,18 @@
     }
 
     function setup() {
-      global.createCanvas(config.canvas.width, config.canvas.height);
-      global.background(config.colors.background);
+      const p = global;
+      if (!p || typeof p.createCanvas !== 'function') {
+        reportError(
+          'p5 createCanvas() is unavailable; the canvas could not be created',
+          ERROR_CODES.DOM_UNAVAILABLE,
+          { hook: 'setup' },
+        );
+        return false;
+      }
+      p.createCanvas(config.canvas.width, config.canvas.height);
+      if (typeof p.background === 'function') p.background(config.colors.background);
+      return true;
     }
 
     function draw() {
