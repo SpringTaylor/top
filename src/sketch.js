@@ -333,7 +333,15 @@
 
     function draw() {
       const p = global;
-      p.background(config.colors.background);
+      if (!isCanvasReady(p)) {
+        warnOnce(
+          `draw skipped: canvas size ${String(p ? p.width : undefined)}x${String(p ? p.height : undefined)} is not a positive size`,
+          ERROR_CODES.DOM_UNAVAILABLE,
+          { hook: 'draw' },
+        );
+        return false;
+      }
+      if (typeof p.background === 'function') p.background(config.colors.background);
 
       const scene = getSceneState();
       if (scene === SCENE_STATES.ACTIVE) {
