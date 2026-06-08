@@ -363,6 +363,7 @@
       drawEyes(p, config.eyes.x, config.eyes.y);
 
       if (state.showPopup) drawSceneImage(p, config.popupImageKey);
+      return true;
     }
 
     function mouseMoved() {
