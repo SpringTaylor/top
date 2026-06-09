@@ -367,8 +367,17 @@
     }
 
     function mouseMoved() {
-      const p = global;
-      const hotspot = findHotspotAt(p.mouseX, p.mouseY);
+      const pointer = readPointer(global);
+      if (!pointer) {
+        state.hoveredHotspotId = null;
+        warnOnce(
+          'mouseMoved ignored: pointer coordinates are not finite numbers',
+          ERROR_CODES.INVALID_INPUT,
+          { hook: 'mouseMoved' },
+        );
+        return null;
+      }
+      const hotspot = findHotspotAt(pointer.x, pointer.y);
       state.hoveredHotspotId = hotspot ? hotspot.id : null;
       return state.hoveredHotspotId;
     }
