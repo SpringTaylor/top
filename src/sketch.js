@@ -383,8 +383,16 @@
     }
 
     function mousePressed() {
-      const p = global;
-      return activateHotspot(findHotspotAt(p.mouseX, p.mouseY));
+      const pointer = readPointer(global);
+      if (!pointer) {
+        warnOnce(
+          'mousePressed ignored: pointer coordinates are not finite numbers',
+          ERROR_CODES.INVALID_INPUT,
+          { hook: 'mousePressed' },
+        );
+        return state.activeHotspotId;
+      }
+      return activateHotspot(findHotspotAt(pointer.x, pointer.y));
     }
 
     function matchesKey(pressed, binding) {
