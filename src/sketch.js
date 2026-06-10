@@ -414,8 +414,15 @@
      */
     function keyPressed(key) {
       const p = global;
-      const pressed = typeof key === 'string' ? key : p.key;
-      if (typeof pressed !== 'string' || pressed.length === 0) return state.activeHotspotId;
+      const pressed = typeof key === 'string' ? key : (p ? p.key : undefined);
+      if (typeof pressed !== 'string' || pressed.length === 0) {
+        warnOnce(
+          `keyPressed ignored: expected a non-empty key name, received ${typeof pressed}`,
+          ERROR_CODES.INVALID_INPUT,
+          { hook: 'keyPressed' },
+        );
+        return state.activeHotspotId;
+      }
 
       if (matchesKey(pressed, KEYS.activate)) {
         const hotspot = findHotspotAt(p.mouseX, p.mouseY) || findHotspot(state.hoveredHotspotId);
