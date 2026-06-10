@@ -425,7 +425,9 @@
       }
 
       if (matchesKey(pressed, KEYS.activate)) {
-        const hotspot = findHotspotAt(p.mouseX, p.mouseY) || findHotspot(state.hoveredHotspotId);
+        const pointer = readPointer(p);
+        const hotspot = (pointer ? findHotspotAt(pointer.x, pointer.y) : null)
+          || findHotspot(state.hoveredHotspotId);
         return activateHotspot(hotspot);
       }
       if (matchesKey(pressed, KEYS.clear)) return activateHotspot(null);
