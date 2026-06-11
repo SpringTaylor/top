@@ -438,6 +438,40 @@
       return state.activeHotspotId;
     }
 
+    /**
+     * Handles a canvas resize request. Zero, negative or non-finite sizes
+     * (a collapsed or hidden window) are rejected so the canvas never becomes
+     * unrenderable.
+     *
+     * @param {number} [width] target width; defaults to `window.innerWidth`.
+     * @param {number} [height] target height; defaults to `window.innerHeight`.
+     * @returns {boolean} `true` when the canvas was resized.
+     */
+    function windowResized(width, height) {
+      const p = global;
+      const win = global.window || null;
+      const rawWidth = width === undefined ? (win ? win.innerWidth : undefined) : width;
+      const rawHeight = height === undefined ? (win ? win.innerHeight : undefined) : height;
+      if (!isPositiveSize(rawWidth) || !isPositiveSize(rawHeight)) {
+        warnOnce(
+          `windowResized ignored invalid size ${String(rawWidth)}x${String(rawHeight)}`,
+          ERROR_CODES.INVALID_INPUT,
+          { hook: 'windowResized', width: rawWidth, height: rawHeight },
+        );
+        return false;
+      }
+      if (!p || typeof p.resizeCanvas !== 'function') {
+        warnOnce(
+          'windowResized ignored: resizeCanvas() is unavailable',
+          ERROR_CODES.DOM_UNAVAILABLE,
+          { hook: 'windowResized' },
+        );
+        return false;
+      }
+      p.resizeCanvas(rawWidth, rawHeight);
+      return true;
+    }
+
     // ---------------------------------------------------------------------
     // Rendering helpers
     // ---------------------------------------------------------------------
