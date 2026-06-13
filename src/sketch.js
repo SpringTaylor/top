@@ -477,6 +477,7 @@
     // ---------------------------------------------------------------------
 
     function drawSceneImage(p, imageKey) {
+      if (!p || typeof p.image !== 'function') return false;
       const image = assets.getImage(imageKey);
       if (image) {
         p.image(image, 0, 0, p.width, p.height);
