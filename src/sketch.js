@@ -489,6 +489,7 @@
     }
 
     function drawActiveScene(p, hotspot) {
+      if (!p || typeof p.image !== 'function') return;
       drawSceneImage(p, hotspot.activeImageKey);
 
       const box = hotspot.videoBox;
