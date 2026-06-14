@@ -514,6 +514,7 @@
 
     function updateFade(p) {
       if (!state.fading) return;
+      if (!p || typeof p.image !== 'function') return;
       const overlay = assets.getImage(config.overlayImageKey);
       if (overlay) p.image(overlay, 0, state.overlayY, p.width, p.height);
       state.overlayY += config.fadeStep;
