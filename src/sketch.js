@@ -542,6 +542,7 @@
 
       if (state.progress < config.sessionFrames) state.progress += 1;
       else state.showPopup = true;
+      return true;
     }
 
     function drawEyes(p, x, y) {
