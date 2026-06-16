@@ -522,6 +522,7 @@
     }
 
     function drawProgressBar(p) {
+      if (!p || typeof p.stroke !== 'function' || typeof p.beginShape !== 'function') return false;
       const vertices = computeProgressVertices(
         state.progress,
         config.sessionFrames,
