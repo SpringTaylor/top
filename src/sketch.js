@@ -568,6 +568,7 @@
       p.noStroke();
       p.ellipse(leftEyeX + offsetX, eyeY + offsetY, pupilRadius * 2, pupilRadius * 2);
       p.ellipse(rightEyeX + offsetX, eyeY + offsetY, pupilRadius * 2, pupilRadius * 2);
+      return true;
     }
 
     return {
