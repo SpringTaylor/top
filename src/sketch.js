@@ -546,6 +546,7 @@
     }
 
     function drawEyes(p, x, y) {
+      if (!p || typeof p.ellipse !== 'function') return false;
       const eyes = config.eyes;
       const eyeRadius = eyes.eyeRadius;
       const pupilRadius = eyes.pupilRadius;
