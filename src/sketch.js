@@ -582,6 +582,7 @@
       windowResized,
       // pure helpers
       findHotspotAt,
+      resolveHotspot,
       computeAspectFit,
       computeProgressVertices,
       // state
