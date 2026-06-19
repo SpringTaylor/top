@@ -579,6 +579,7 @@
       mouseMoved,
       mousePressed,
       keyPressed,
+      windowResized,
       // pure helpers
       findHotspotAt,
       computeAspectFit,
