@@ -585,6 +585,9 @@
       resolveHotspot,
       computeAspectFit,
       computeProgressVertices,
+      // boundary helpers
+      readPointer,
+      isCanvasReady,
       // state
       getState,
       getSceneState,
