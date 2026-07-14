@@ -139,6 +139,7 @@
           null,
           'manifest must be an object with images and videos maps',
         ));
+        const frozenProblems = Object.freeze(problems);
         return Object.freeze({
           valid: false,
           problems: Object.freeze(problems),
