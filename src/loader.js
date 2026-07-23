@@ -280,6 +280,8 @@
         problems.push(makeError(ERROR_CODES.EMPTY_MANIFEST, null, null, null, 'manifest declares no assets'));
       }
 
+      const frozenProblems = Object.freeze(problems);
+
       return Object.freeze({
         valid: problems.length === 0,
         problems: Object.freeze(problems),
