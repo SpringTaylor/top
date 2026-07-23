@@ -142,7 +142,8 @@
         const frozenProblems = Object.freeze(problems);
         return Object.freeze({
           valid: false,
-          problems: Object.freeze(problems),
+          problems: frozenProblems,
+          errors: frozenProblems,
           entries: Object.freeze([]),
           counts: Object.freeze({ images: 0, videos: 0, total: 0 }),
         });
