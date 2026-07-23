@@ -245,7 +245,7 @@
           }
 
           seenPaths.set(resolved, { kind, key });
-          candidates.push({ id: entryId(kind, key), kind, key, path: resolved });
+          candidates.push(Object.freeze({ id: entryId(kind, key), kind, key, path: resolved }));
         });
       });
 
