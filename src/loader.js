@@ -283,8 +283,10 @@
       const frozenProblems = Object.freeze(problems);
 
       return Object.freeze({
-        valid: problems.length === 0,
-        problems: Object.freeze(problems),
+        valid: frozenProblems.length === 0,
+        problems: frozenProblems,
+        // Alias so callers can treat validation results and load state alike.
+        errors: frozenProblems,
         entries: Object.freeze(accepted),
         counts: Object.freeze({ images: perKind.image, videos: perKind.video, total: accepted.length }),
       });
