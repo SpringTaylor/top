@@ -46,3 +46,40 @@ test('createErrorOverlay degrades to an unsupported controller without a DOM', (
   assert.doesNotThrow(() => controller.setRetryHandler(() => {}));
   assert.doesNotThrow(() => controller.destroy());
 });
+
+test('a container that rejects appends also yields the unsupported controller', () => {
+  const doc = createDocumentStub();
+  const container = {
+    appendChild() {
+      throw new Error('container refuses children');
+    },
+  };
+
+  const controller = overlay.createErrorOverlay({ document: doc, container });
+  assert.equal(controller.isSupported, false);
+  assert.equal(doc.documentElement.querySelector('.error-overlay'), null);
+});
+
+test('the overlay mounts hidden into the document body', () => {
+  const { doc, controller } = mount({ title: 'Story halted' });
+
+  assert.equal(controller.isSupported, true);
+  assert.equal(controller.element.parentNode, doc.body);
+  assert.equal(controller.element.hidden, true);
+  assert.equal(controller.element.getAttribute('role'), 'alertdialog');
+  assert.equal(controller.element.getAttribute('aria-live'), 'assertive');
+  assert.equal(controller.element.getAttribute('aria-hidden'), 'true');
+  assert.equal(controller.isVisible(), false);
+  assert.ok(controller.element.querySelector(`.${overlay.CLASS_NAMES.dismissButton}`));
+});
+
+test('the overlay can mount into a container resolved from a selector', () => {
+  const doc = createDocumentStub();
+  const host = createElementStub('div');
+  host.className = 'overlay-host';
+  doc.body.appendChild(host);
+
+  const controller = overlay.createErrorOverlay({ document: doc, container: '.overlay-host' });
+  assert.equal(controller.isSupported, true);
+  assert.equal(controller.element.parentNode, host);
+});
