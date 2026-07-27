@@ -83,3 +83,66 @@ test('the overlay can mount into a container resolved from a selector', () => {
   assert.equal(controller.isSupported, true);
   assert.equal(controller.element.parentNode, host);
 });
+
+test('show renders the error message and details, hide clears them', () => {
+  const { controller } = mount();
+
+  const shown = controller.show(new Error('asset missing'));
+  assert.equal(shown, true);
+  assert.equal(controller.isVisible(), true);
+  assert.equal(controller.element.hidden, false);
+  assert.equal(controller.element.getAttribute('aria-hidden'), 'false');
+  assert.equal(textOf(controller.element, '.error-overlay__message'), 'asset missing');
+  assert.equal(controller.getCurrent().message, 'asset missing');
+
+  const record = errors.error('video failed', {
+    code: errors.ERROR_CODES.ASSET_LOAD,
+    source: 'loader',
+    details: { key: 'video1' },
+  });
+  controller.show(record, { details: ['retry exhausted'] });
+
+  const detailLines = controller.element
+    .querySelector('.error-overlay__details')
+    .children.map((item) => item.textContent);
+  assert.deepEqual(detailLines, [
+    'retry exhausted',
+    'code: asset-load',
+    'source: loader',
+    'key: video1',
+  ]);
+  assert.equal(textOf(controller.element, '.error-overlay__message'), 'video failed');
+
+  assert.equal(controller.hide(), true);
+  assert.equal(controller.isVisible(), false);
+  assert.equal(controller.element.hidden, true);
+  assert.equal(controller.getCurrent(), null);
+
+  // Records without details hide the detail list again
+  controller.show(record);
+  assert.equal(controller.element.querySelector('.error-overlay__details').hidden, false);
+  controller.hide();
+});
+
+test('dismiss hides the overlay and the retry button runs the handler', () => {
+  const retried = [];
+  const { controller } = mount({
+    onRetry: (record) => {
+      retried.push(record ? record.message : null);
+    },
+  });
+
+  const dismiss = controller.element.querySelector('.error-overlay__button--dismiss');
+  const retry = controller.element.querySelector('.error-overlay__button--retry');
+
+  controller.show(new Error('transient failure'));
+  assert.equal(retry.hidden, false);
+  retry.click();
+  assert.deepEqual(retried, ['transient failure']);
+  assert.equal(controller.isVisible(), false, 'a successful retry closes the overlay');
+
+  controller.show(new Error('still broken'));
+  dismiss.click();
+  assert.equal(controller.isVisible(), false);
+  assert.deepEqual(retried, ['transient failure']);
+});
