@@ -146,3 +146,35 @@ test('dismiss hides the overlay and the retry button runs the handler', () => {
   assert.equal(controller.isVisible(), false);
   assert.deepEqual(retried, ['transient failure']);
 });
+
+test('a retry handler may keep the overlay open and its failure is reported', () => {
+  let result;
+  const { controller } = mount({
+    onRetry: () => result,
+  });
+  const retry = controller.element.querySelector('.error-overlay__button--retry');
+
+  result = false;
+  controller.show(new Error('retry refused'));
+  retry.click();
+  assert.equal(controller.isVisible(), true);
+  assert.equal(errors.getLog().length, 0);
+
+  controller.hide();
+  result = undefined;
+  const { controller: throwingController } = mount({
+    onRetry: () => {
+      throw new Error('retry handler exploded');
+    },
+  });
+  throwingController.show(new Error('first failure'));
+  throwingController.element.querySelector('.error-overlay__button--retry').click();
+
+  assert.equal(throwingController.isVisible(), true);
+  assert.equal(textOf(throwingController.element, '.error-overlay__message'), 'retry handler exploded');
+  const log = errors.getLog();
+  assert.equal(log.length, 1);
+  assert.equal(log[0].code, errors.ERROR_CODES.RUNTIME);
+  assert.equal(log[0].source, 'error-overlay');
+  assert.deepEqual(log[0].details, { action: 'retry' });
+});
