@@ -178,3 +178,61 @@ test('a retry handler may keep the overlay open and its failure is reported', ()
   assert.equal(log[0].source, 'error-overlay');
   assert.deepEqual(log[0].details, { action: 'retry' });
 });
+
+test('show without a retry handler hides and disables the retry button', () => {
+  const { controller } = mount();
+  const retry = controller.element.querySelector('.error-overlay__button--retry');
+
+  controller.show(new Error('no handler'));
+  assert.equal(retry.hidden, true);
+  assert.equal(retry.disabled, true);
+
+  controller.setRetryHandler(() => {});
+  assert.equal(retry.hidden, false);
+
+  controller.setRetryHandler(null);
+  assert.equal(retry.hidden, true);
+
+  // An explicit retryable: false keeps the button hidden even with a handler
+  controller.setRetryHandler(() => {});
+  controller.show(new Error('not retryable'), { retryable: false });
+  assert.equal(retry.hidden, true);
+});
+
+test('destroy removes the overlay and turns every method into a no-op', () => {
+  const { doc, controller } = mount();
+  controller.show(new Error('visible'));
+
+  controller.destroy();
+  controller.destroy();
+
+  assert.equal(controller.isVisible(), false);
+  assert.equal(doc.body.querySelector('.error-overlay'), null);
+  assert.equal(controller.show(new Error('after destroy')), false);
+  assert.equal(controller.hide(), false);
+  assert.equal(controller.getCurrent(), null);
+});
+
+test('attachErrorReporter shows error records only and can be unsubscribed', () => {
+  const { controller } = mount();
+  const detach = overlay.attachErrorReporter(controller);
+
+  errors.warn('just a warning');
+  assert.equal(controller.isVisible(), false);
+
+  errors.error('real failure', { code: errors.ERROR_CODES.ASSET_LOAD });
+  assert.equal(controller.isVisible(), true);
+  assert.equal(textOf(controller.element, '.error-overlay__message'), 'real failure');
+  assert.equal(controller.getCurrent().record.code, errors.ERROR_CODES.ASSET_LOAD);
+
+  controller.hide();
+  detach();
+  errors.error('after unsubscribe');
+  assert.equal(controller.isVisible(), false);
+
+  // Unsupported controllers and missing modules return a no-op detach function
+  const unsupported = overlay.createErrorOverlay({ document: null });
+  assert.equal(typeof overlay.attachErrorReporter(unsupported), 'function');
+  assert.equal(overlay.attachErrorReporter(unsupported)(), undefined);
+  assert.equal(typeof overlay.attachErrorReporter({ isSupported: true }, null), 'function');
+});
