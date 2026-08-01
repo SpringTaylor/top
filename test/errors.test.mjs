@@ -132,3 +132,71 @@ test('details are sanitized: primitives kept, functions dropped and depth bounde
   const nonObjectDetails = errors.error('scalar details', { details: 'plain' });
   assert.deepEqual(nonObjectDetails.details, {});
 });
+
+// ---------------------------------------------------------------------------
+// Ring buffer, subscribers and console routing
+// ---------------------------------------------------------------------------
+
+test('configure caps the ring buffer and drops the oldest records', () => {
+  const settings = errors.configure({ maxRecords: 3 });
+  assert.equal(settings.maxRecords, 3);
+
+  for (let i = 0; i < 5; i += 1) errors.error(`failure ${i}`);
+
+  const log = errors.getLog();
+  assert.equal(log.length, 3);
+  assert.deepEqual(log.map((record) => record.message), ['failure 2', 'failure 3', 'failure 4']);
+
+  errors.configure({ maxRecords: 1 });
+  assert.equal(errors.getLog().length, 1);
+
+  // Invalid values keep the previous configuration
+  assert.equal(errors.configure({ maxRecords: 0 }).maxRecords, 1);
+  assert.equal(errors.configure({ maxRecords: Number.NaN }).maxRecords, 1);
+  assert.equal(errors.configure().maxRecords, 1);
+});
+
+test('getRecent returns at most the requested number of records and rejects invalid counts', () => {
+  for (let i = 0; i < 4; i += 1) errors.info(`note ${i}`);
+
+  assert.deepEqual(errors.getRecent(2).map((record) => record.message), ['note 2', 'note 3']);
+  assert.equal(errors.getRecent(99).length, 4);
+  assert.deepEqual(errors.getRecent(0), []);
+  assert.deepEqual(errors.getRecent(-1), []);
+  assert.deepEqual(errors.getRecent('2'), []);
+  assert.deepEqual(errors.getRecent(Number.POSITIVE_INFINITY), []);
+  assert.equal(Object.isFrozen(errors.getRecent(2)), true);
+});
+
+test('subscribers receive every record and a throwing subscriber never breaks reporting', () => {
+  const seen = [];
+  const unsubscribe = errors.subscribe((record) => seen.push(record.message));
+  errors.subscribe(() => {
+    throw new Error('broken subscriber');
+  });
+
+  captureConsole(() => {
+    errors.error('first');
+    errors.warn('second');
+  });
+
+  assert.deepEqual(seen, ['first', 'second']);
+
+  unsubscribe();
+  unsubscribe(); // idempotent
+  errors.subscribe(null); // ignored
+  captureConsole(() => errors.error('third'));
+  assert.deepEqual(seen, ['first', 'second']);
+
+  // A subscriber unsubscribing while a record is broadcast stays safe
+  let nested = 0;
+  const stop = errors.subscribe(() => {
+    nested += 1;
+    stop();
+  });
+  captureConsole(() => {
+    errors.error('fourth');
+    errors.error('fifth');
+  });
+  assert.equal(nested, 1);
+});
