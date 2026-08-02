@@ -200,3 +200,41 @@ test('subscribers receive every record and a throwing subscriber never breaks re
   });
   assert.equal(nested, 1);
 });
+
+test('records are written to the matching console method and can be silenced', () => {
+  const lines = captureConsole(() => {
+    errors.debug('d');
+    errors.info('i');
+    errors.warn('w');
+    errors.error('e');
+  });
+
+  assert.deepEqual(lines.map((line) => line.method), ['debug', 'info', 'warn', 'error']);
+  assert.match(lines[3].text, /\[errors\] \[error\] app \(unknown-error\): e/);
+
+  const settings = errors.configure({ console: false });
+  assert.equal(settings.console, false);
+
+  const silent = captureConsole(() => errors.error('muted'));
+  assert.deepEqual(silent, []);
+
+  // Records are still stored while the console is silenced
+  assert.equal(errors.getLog().length, 5);
+});
+
+test('clearLog drops records but keeps ids and subscribers running', () => {
+  const seen = [];
+  errors.subscribe((record) => seen.push(record.id));
+
+  const first = errors.error('one');
+  errors.clearLog();
+  assert.equal(errors.getLog().length, 0);
+
+  const second = errors.error('two');
+  assert.equal(second.id, first.id + 1);
+  assert.deepEqual(seen, [1, 2]);
+});
+
+// ---------------------------------------------------------------------------
+// Global capture
+// ---------------------------------------------------------------------------
