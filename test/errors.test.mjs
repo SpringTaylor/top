@@ -238,3 +238,77 @@ test('clearLog drops records but keeps ids and subscribers running', () => {
 // ---------------------------------------------------------------------------
 // Global capture
 // ---------------------------------------------------------------------------
+
+test('captureGlobalErrors records error and unhandledrejection events', () => {
+  const win = createWindowStub();
+  const reported = [];
+  const detach = errors.captureGlobalErrors(win, {
+    onError: (record) => reported.push(record.message),
+  });
+
+  captureConsole(() => {
+    win.dispatch('error', { error: new Error('uncaught boom'), filename: 'sketch.js', lineno: 12, colno: 3 });
+    win.dispatch('error', { message: 'Script error.' });
+    win.dispatch('error', {});
+    win.dispatch('unhandledrejection', { reason: new Error('promise failed') });
+    win.dispatch('unhandledrejection', {});
+  });
+
+  const log = errors.getLog();
+  assert.deepEqual(log.map((record) => record.message), [
+    'uncaught boom',
+    'Script error.',
+    'uncaught error',
+    'promise failed',
+    'unhandled rejection',
+  ]);
+  assert.equal(log[0].code, ERROR_CODES.GLOBAL);
+  assert.equal(log[0].source, 'window');
+  assert.equal(log[0].details.filename, 'sketch.js');
+  assert.equal(log[0].details.lineno, 12);
+  assert.equal(log[3].details.type, 'unhandledrejection');
+  assert.equal(reported.length, 5);
+
+  assert.equal(win.listenerCount('error'), 1);
+  assert.equal(win.listenerCount('unhandledrejection'), 1);
+
+  detach();
+  detach(); // idempotent
+  assert.equal(win.listenerCount('error'), 0);
+  assert.equal(win.listenerCount('unhandledrejection'), 0);
+
+  captureConsole(() => win.dispatch('error', { message: 'ignored after detach' }));
+  assert.equal(errors.getLog().length, 5);
+});
+
+test('captureGlobalErrors honours options and degrades without an event target', () => {
+  const win = createWindowStub();
+  const detach = errors.captureGlobalErrors(win, { code: 'custom-code', source: 'sketch' });
+  captureConsole(() => win.dispatch('error', { message: 'boom' }));
+  const record = errors.getRecent(1)[0];
+  assert.equal(record.code, 'custom-code');
+  assert.equal(record.source, 'sketch');
+  detach();
+
+  assert.equal(typeof errors.captureGlobalErrors(null), 'function');
+  assert.equal(typeof errors.captureGlobalErrors({}), 'function');
+  errors.captureGlobalErrors(null)(); // detaching a no-op is safe
+});
+
+test('reset restores the default configuration and clears subscribers', () => {
+  errors.configure({ maxRecords: 2, console: false, clock: () => 'fixed' });
+  const seen = [];
+  errors.subscribe((record) => seen.push(record.id));
+  errors.error('before reset');
+  assert.equal(errors.getLog().length, 1);
+
+  errors.reset();
+
+  assert.equal(errors.getLog().length, 0);
+  const after = errors.error('after reset');
+  assert.equal(after.id, 1);
+  assert.notEqual(after.timestamp, 'fixed');
+  assert.equal(errors.configure({}).maxRecords, errors.MAX_RECORDS);
+  assert.equal(errors.configure({}).console, true);
+  assert.deepEqual(seen, [1]);
+});
