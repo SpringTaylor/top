@@ -118,3 +118,18 @@ export function createElementStub(tagName) {
 
   return element;
 }
+
+/** Creates a document stub with a single body container. */
+export function createDocumentStub() {
+  const body = createElementStub('body');
+  const documentElement = createElementStub('html');
+  documentElement.appendChild(body);
+
+  return {
+    body,
+    documentElement,
+    createElement: (tagName) => createElementStub(tagName),
+    querySelector: (selector) => documentElement.querySelector(selector),
+    querySelectorAll: (selector) => documentElement.querySelectorAll(selector),
+  };
+}
