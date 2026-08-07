@@ -133,3 +133,30 @@ export function createDocumentStub() {
     querySelectorAll: (selector) => documentElement.querySelectorAll(selector),
   };
 }
+
+/** Creates a window-like event target stub. */
+export function createWindowStub(options = {}) {
+  const listeners = [];
+  const settings = options && typeof options === 'object' ? options : {};
+
+  return {
+    innerWidth: settings.innerWidth === undefined ? 1920 : settings.innerWidth,
+    innerHeight: settings.innerHeight === undefined ? 1080 : settings.innerHeight,
+    listeners,
+    addEventListener(type, handler) {
+      if (typeof handler === 'function') listeners.push({ type, handler });
+    },
+    removeEventListener(type, handler) {
+      const index = listeners.findIndex((item) => item.type === type && item.handler === handler);
+      if (index !== -1) listeners.splice(index, 1);
+    },
+    dispatch(type, event) {
+      const matching = listeners.filter((item) => item.type === type);
+      matching.forEach((item) => item.handler(event || { type }));
+      return matching.length;
+    },
+    listenerCount(type) {
+      return listeners.filter((item) => item.type === type).length;
+    },
+  };
+}
