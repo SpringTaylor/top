@@ -17,3 +17,56 @@ export function createImageStub(src) {
   return { src, width: 320, height: 180, kind: 'image' };
 }
 
+export function createVideoStub(src) {
+  const listeners = [];
+  const playback = [];
+
+  const element = {
+    src,
+    listeners,
+    addEventListener(type, handler) {
+      listeners.push({ type, handler });
+    },
+    removeEventListener(type, handler) {
+      const index = listeners.findIndex((item) => item.type === type && item.handler === handler);
+      if (index !== -1) listeners.splice(index, 1);
+    },
+    emit(type, event) {
+      listeners
+        .filter((item) => item.type === type)
+        .forEach((item) => item.handler(event));
+    },
+  };
+
+  const video = {
+    src,
+    width: 640,
+    height: 360,
+    kind: 'video',
+    elt: element,
+    playback,
+    hide() {
+      playback.push('hide');
+    },
+    show() {
+      playback.push('show');
+    },
+    play() {
+      playback.push('play');
+    },
+    pause() {
+      playback.push('pause');
+    },
+    loop() {
+      playback.push('loop');
+    },
+    stop() {
+      playback.push('stop');
+    },
+    volume() {
+      playback.push('volume');
+    },
+  };
+
+  return video;
+}
