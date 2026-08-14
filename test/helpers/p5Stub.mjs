@@ -70,3 +70,14 @@ export function createVideoStub(src) {
 
   return video;
 }
+
+/**
+ * Creates a fake p5 host.
+ *
+ * @param {object} [options]
+ *   - `width`, `height`: canvas size reported by the host (default 1920x1080)
+ *   - `mode`: `'sync'` (default), `'callback'` or `'none'`
+ *   - `failures`: map of `src -> Error|string|object` settled as a failure
+ *   - `nullResults`: array of `src` for which the loader returns `null`
+ * @returns {object} fake p5 host with `calls`, `callsNamed()`, `loaderCalls`.
+ */
