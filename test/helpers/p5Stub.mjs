@@ -81,3 +81,87 @@ export function createVideoStub(src) {
  *   - `nullResults`: array of `src` for which the loader returns `null`
  * @returns {object} fake p5 host with `calls`, `callsNamed()`, `loaderCalls`.
  */
+export function createP5Stub(options = {}) {
+  const settings = options && typeof options === 'object' ? options : {};
+  const mode = settings.mode || 'sync';
+  const failures = settings.failures || {};
+  const nullResults = Array.isArray(settings.nullResults) ? settings.nullResults : [];
+  const calls = [];
+  const loaderCalls = [];
+
+  const record = (name) => (...args) => {
+    calls.push({ name, args });
+  };
+
+  function outcomeFor(src) {
+    if (Object.prototype.hasOwnProperty.call(failures, src)) return { failed: true, error: failures[src] };
+    if (nullResults.includes(src)) return { failed: false, empty: true };
+    return { failed: false, empty: false };
+  }
+
+  function load(kind, src, success, failure) {
+    const call = { kind, src, success, failure };
+    loaderCalls.push(call);
+    calls.push({ name: kind === 'video' ? 'createVideo' : 'loadImage', args: [src] });
+
+    if (mode === 'none') return undefined;
+    if (mode === 'callback') return undefined;
+
+    const outcome = outcomeFor(src);
+    if (outcome.failed) {
+      if (typeof failure === 'function') failure(outcome.error);
+      return undefined;
+    }
+    if (outcome.empty) return null;
+    return kind === 'video' ? createVideoStub(src) : createImageStub(src);
+  }
+
+  const host = {
+    width: settings.width === undefined ? 1920 : settings.width,
+    height: settings.height === undefined ? 1080 : settings.height,
+    mouseX: 0,
+    mouseY: 0,
+    key: '',
+    calls,
+    loaderCalls,
+    callsNamed(name) {
+      return calls.filter((call) => call.name === name);
+    },
+    lastCall(name) {
+      const matching = calls.filter((call) => call.name === name);
+      return matching.length ? matching[matching.length - 1] : null;
+    },
+    createCanvas: (width, height) => {
+      calls.push({ name: 'createCanvas', args: [width, height] });
+      host.width = width;
+      host.height = height;
+    },
+    resizeCanvas: (width, height) => {
+      calls.push({ name: 'resizeCanvas', args: [width, height] });
+      host.width = width;
+      host.height = height;
+    },
+    background: record('background'),
+    image: record('image'),
+    stroke: record('stroke'),
+    strokeWeight: record('strokeWeight'),
+    noFill: record('noFill'),
+    noStroke: record('noStroke'),
+    fill: record('fill'),
+    ellipse: record('ellipse'),
+    rect: record('rect'),
+    beginShape: record('beginShape'),
+    vertex: record('vertex'),
+    endShape: record('endShape'),
+    text: record('text'),
+    textSize: record('textSize'),
+    textAlign: record('textAlign'),
+  };
+
+  if (mode !== 'none') {
+    host.loadImage = (src, success, failure) => load('image', src, success, failure);
+    host.createVideo = (src, success, failure) => load('video', src, success, failure);
+  }
+
+  return host;
+}
