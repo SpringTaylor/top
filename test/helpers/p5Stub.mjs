@@ -165,3 +165,15 @@ export function createP5Stub(options = {}) {
 
   return host;
 }
+
+/** Settles every recorded loader call with `decide(call)` (see `test/loader.test.mjs`). */
+export function settleLoaderCalls(calls, decide) {
+  (calls || []).forEach((call) => {
+    const outcome = typeof decide === 'function' ? decide(call) : 'success';
+    if (outcome === 'success') {
+      call.success(call.kind === 'video' ? createVideoStub(call.src) : createImageStub(call.src));
+    } else if (typeof call.failure === 'function') {
+      call.failure(outcome === undefined ? new Error('loader failed') : outcome);
+    }
+  });
+}
