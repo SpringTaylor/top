@@ -26,7 +26,10 @@ coverage/
 .idea/
 .vscode/
 *.swp
-Thumbs.db
+*~
+*.tmp
+*.bak
+*.orig
 
 # Local environment files
 .env
