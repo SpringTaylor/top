@@ -5,10 +5,12 @@
  *   src/config.js  -> `SketchConfig`  (canvas, enums, key bindings, manifest, UI config)
  *   src/assets.js  -> `SketchAssets`  (manifest path resolution, loading and playback)
  *   src/loader.js  -> `SketchLoader`  (preload pipeline, validation, placeholders, retry)
+ *   src/errors.js  -> `SketchErrors`  (structured error log, global capture)
+ *   src/ui/errorOverlay.js -> `SketchErrorOverlay` (DOM error panel with retry)
  *   src/sketch.js  -> `SketchApp`     (state machine, pure helpers, lifecycle)
  *
  * `index.html` loads the modules in dependency order:
- * config -> assets -> loader -> sketch -> this file.
+ * config -> assets -> loader -> errors -> ui/errorOverlay -> sketch -> this file.
  * This file only exposes the p5.js global-mode lifecycle hooks (including
  * keyboard controls handled by `SketchApp.keyPressed`).
  */
