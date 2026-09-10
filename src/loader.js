@@ -87,7 +87,6 @@
     function describeError(error) {
       if (error === null || error === undefined) return 'unknown error';
       if (typeof error === 'string') return error || 'unknown error';
-      if (typeof error.message === 'string' && error.message) return error.message;
       if (typeof error.type === 'string' && error.type) return `event "${error.type}"`;
       return String(error);
     }
