@@ -16,10 +16,11 @@ function captureConsole(fn) {
     console[method] = (...args) => consoleLines.push({ method, text: args.join(' ') });
   });
   try {
-    return fn();
+    fn();
   } finally {
     Object.assign(console, originalConsole);
   }
+  return consoleLines;
 }
 
 beforeEach(() => {
