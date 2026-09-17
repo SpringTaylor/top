@@ -66,6 +66,7 @@ function settleCalls(calls, decide) {
     const outcome = typeof decide === 'function' ? decide(call) : 'success';
     if (outcome === 'success') call.success(call.kind === 'video' ? createVideo(call.src) : { src: call.src });
     else if (outcome instanceof Error) call.failure(outcome);
+    else if (outcome && typeof outcome === 'object') call.failure(outcome);
     else call.failure({ type: 'error', message: String(outcome) });
   });
 }
@@ -461,6 +462,7 @@ test('preloadAssets survives a partially broken manifest', () => {
   }
 
   // Non-retryable validation failures are left untouched by retryFailed.
+  const beforeRetry = state.entries.map((entry) => entry.attempts);
   const retried = loader.retryFailed(createSyncP5());
   assert.equal(retried.counts.failed, 4);
   assert.equal(retried.entries.every((entry) => entry.attempts === 1), true);
