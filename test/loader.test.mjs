@@ -465,7 +465,9 @@ test('preloadAssets survives a partially broken manifest', () => {
   const beforeRetry = state.entries.map((entry) => entry.attempts);
   const retried = loader.retryFailed(createSyncP5());
   assert.equal(retried.counts.failed, 4);
-  assert.equal(retried.entries.every((entry) => entry.attempts === 1), true);
+  assert.deepEqual(retried.entries.map((entry) => entry.attempts), beforeRetry);
+  const invalid = retried.entries.filter((entry) => ['wrongKind', 'badExt', 'duplicate', 'badPath'].includes(entry.key));
+  assert.equal(invalid.every((entry) => entry.attempts === 0 && entry.retryable === false), true);
 });
 
 test('preloadAssets reports manifest-level problems without dropping valid entries', () => {
