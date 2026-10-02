@@ -100,8 +100,6 @@
 - `src/sketch.js` 改用 `config.videoFit`、`config.sceneStates`、`config.keys` 与眼睛样式配置，移除剩余硬编码的 `'stretch'` 字符串、颜色与线宽数值。
 - `assets.loadAll` 改为从解析后的资源清单（`getManifest()`）加载素材，`getImage` / `getVideo` 增加非字符串 key 的边界校验。
 - `SketchApp.reset()` 现在会同步停止所有视频；`mousePressed` 与 `keyPressed` 共用统一的 `activateHotspot` 逻辑。
-- `README.md` 更新模块职责、键盘交互、配置调整（键位、`assetBasePath`、`validate()`）与测试覆盖说明；兼容性说明修正为 ES2018+。
-- `package.json` 版本号提升至 `0.2.0`。
 
 ## [0.1.0] - 2025-09-05
 
