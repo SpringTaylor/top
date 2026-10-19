@@ -26,7 +26,7 @@
 ├── .gitignore               # 忽略 .DS_Store、node_modules、日志等
 ├── README.md
 ├── CHANGELOG.md
-└── *.png / *.mp4         # 页面使用的图片与视频素材（位于仓库根目录）
+└── *.png / *.mp4            # 页面使用的图片与视频素材（位于仓库根目录）
 ```
 
 ### 模块职责与加载顺序
