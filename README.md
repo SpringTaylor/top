@@ -10,12 +10,20 @@
 ├── sketch.js                # 薄入口：向 p5 全局模式注册生命周期钩子
 ├── style.css                # 基础样式与错误浮层样式
 ├── src/
-│   ├── config.js         # 画布/时长/枚举与键位/素材清单/热点/进度条/眼睛样式/校验
-│   ├── assets.js         # 资源清单解析、图片与视频加载、查找与播放控制
-│   └── sketch.js         # 状态机、纯逻辑辅助函数、键鼠交互与 p5 生命周期
-├── test/                 # Node 内置测试运行器的单元测试（node --test）
-├── package.json          # 项目元信息与 npm 脚本
-├── .gitignore            # 忽略 .DS_Store、node_modules 等
+│   ├── config.js            # 画布/时长/枚举与键位/素材清单/热点/进度条/眼睛样式/校验
+│   ├── assets.js            # 资源路径解析、图片与视频加载、查找、占位符与播放控制
+│   ├── loader.js            # 预加载管线：清单校验、回调聚合、占位符与失败重试
+│   ├── errors.js            # 结构化错误日志：规范化、环形缓冲、订阅与全局捕获
+│   ├── ui/
+│   │   └── errorOverlay.js  # DOM 错误浮层：消息、详情列表、重试与关闭按钮
+│   └── sketch.js            # 状态机、纯逻辑辅助函数、键鼠交互与 p5 生命周期
+├── test/                    # Node 内置测试运行器的单元测试（node --test）
+│   └── helpers/             # DOM / p5 测试桩
+├── docs/
+│   ├── ARCHITECTURE.md      # 模块依赖、状态机与错误处理管线
+│   └── TROUBLESHOOTING.md   # 资源要求、常见故障与排查步骤
+├── package.json             # 项目元信息与 npm 脚本
+├── .gitignore               # 忽略 .DS_Store、node_modules、日志等
 ├── README.md
 ├── CHANGELOG.md
 └── *.png / *.mp4         # 页面使用的图片与视频素材（位于仓库根目录）
