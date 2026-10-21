@@ -34,8 +34,8 @@
 `index.html` 中以**经典脚本**（非 ES Module，保证 p5 全局模式可用）按依赖顺序加载：
 
 1. `src/config.js` → 暴露全局 `SketchConfig`
-   - 画布尺寸、会话时长（`sessionFrames`，默认 3600 帧）、热点命中半径、淡入步长
-   - 图片清单 `images`、视频清单 `videos`（逻辑 key → 根目录文件名）
+   - 画布尺寸、会话时长（`sessionFrames`，默认 3600 帧）、热点命中半径（默认 10px）、淡入步长（默认 10）
+   - 图片清单 `images`、视频清单 `videos`（逻辑 key → 根目录文件名）、素材根路径 `assetBasePath`、允许扩展名与数量上限
    - 热点列表 `hotspots`（中心坐标、悬停图、激活图、视频、视频框与填充方式）
    - 进度条（起点、颜色、线宽）与眼睛（位置、半径、瞳孔）参数
 2. `src/assets.js` → 暴露全局 `SketchAssets`
