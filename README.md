@@ -37,7 +37,7 @@
    - 画布尺寸、会话时长（`sessionFrames`，默认 3600 帧）、热点命中半径（默认 10px）、淡入步长（默认 10）
    - 图片清单 `images`、视频清单 `videos`（逻辑 key → 根目录文件名）、素材根路径 `assetBasePath`、允许扩展名与数量上限
    - 热点列表 `hotspots`（中心坐标、悬停图、激活图、视频、视频框与填充方式）
-   - 进度条（起点、颜色、线宽）与眼睛（位置、半径、瞳孔）参数
+   - 进度条、眼睛、占位符样式，共享枚举（`videoFit` / `sceneStates` / `keys`）与 `validate()` 配置校验器
 2. `src/assets.js` → 暴露全局 `SketchAssets`
    - `loadAll(p5)`：按清单批量 `loadImage` / `createVideo`，视频自动 `hide()`
    - `getImage(key)` / `getVideo(key)`：找不到时返回 `null` 并只告警一次
