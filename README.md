@@ -40,7 +40,7 @@
    - 进度条、眼睛、占位符样式，共享枚举（`videoFit` / `sceneStates` / `keys`）与 `validate()` 配置校验器
 2. `src/assets.js` → 暴露全局 `SketchAssets`
    - `loadAll(p5)`：按清单批量 `loadImage` / `createVideo`，视频自动 `hide()`
-   - `getImage(key)` / `getVideo(key)`：找不到时返回 `null` 并只告警一次
+   - `getImage(key)` / `getVideo(key)` / `getPlaceholder(key)`：找不到时返回 `null` 并只告警一次
    - `syncPlayback(activeHotspotId)`：只循环当前热点对应视频，其余全部 `stop()`
    - `isLoaded()` / `reset()`
 3. `src/sketch.js` → 暴露全局 `SketchApp`
