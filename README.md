@@ -43,7 +43,16 @@
    - `getImage(key)` / `getVideo(key)` / `getPlaceholder(key)`：找不到时返回 `null` 并只告警一次
    - `syncPlayback(activeHotspotId)`：只循环当前热点对应视频，其余全部 `stop()`
    - `isLoaded()` / `reset()`
-3. `src/sketch.js` → 暴露全局 `SketchApp`
+3. `src/loader.js` → 暴露全局 `SketchLoader`
+   - `preloadAssets(p5, options)`：先校验清单（路径越界、类型/扩展名不匹配、重复路径、数量上限），再交给 p5 回调式加载
+   - 单个素材失败只记录到 `getLoadState().errors`、注册占位符并保留重试资格，其余素材继续加载
+   - `retryFailed(p5)` / `retryEntry(kind, key, p5)` 重试可重试项；`validateManifest()` 可单独调用
+4. `src/errors.js` → 暴露全局 `SketchErrors`
+   - `error` / `warn` / `info` / `debug`、`report`、`normalizeError`、`subscribe`、`getLog` / `getRecent` / `clearLog`
+   - `configure({ maxRecords, console })` 可静音控制台输出；`captureGlobalErrors(window)` 捕获未处理异常
+5. `src/ui/errorOverlay.js` → 暴露全局 `SketchErrorOverlay`
+   - `createErrorOverlay({ container, onRetry })` 创建错误面板，支持重试与关闭；无可用 DOM 时降级为 `isSupported === false` 的空控制器
+6. `src/sketch.js` → 暴露全局 `SketchApp`
    - 纯函数：`findHotspotAt`、`computeAspectFit`、`computeProgressVertices`（可脱离 p5 单测）
    - 生命周期：`preload` / `setup` / `draw` / `mouseMoved` / `mousePressed`
    - 状态：`getState()` / `reset()`
