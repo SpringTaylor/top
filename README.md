@@ -54,9 +54,9 @@
    - `createErrorOverlay({ container, onRetry })` 创建错误面板，支持重试与关闭；无可用 DOM 时降级为 `isSupported === false` 的空控制器
 6. `src/sketch.js` → 暴露全局 `SketchApp`
    - 纯函数：`findHotspotAt`、`computeAspectFit`、`computeProgressVertices`（可脱离 p5 单测）
-   - 生命周期：`preload` / `setup` / `draw` / `mouseMoved` / `mousePressed`
-   - 状态：`getState()` / `reset()`
-4. `sketch.js`（根目录薄入口）把 `SketchApp` 的生命周期转发为 p5 全局函数 `preload`、`setup`、`draw`、`mouseMoved`、`mousePressed`。
+   - 生命周期：`preload` / `setup` / `draw` / `mouseMoved` / `mousePressed` / `keyPressed`
+   - 状态与工具：`getState()` / `getSceneState()` / `getLoadState()` / `retryFailedAssets()` / `reset()`
+7. `sketch.js`（根目录薄入口）把 `SketchApp` 的生命周期转发为 p5 全局函数 `preload`、`setup`、`draw`、`mouseMoved`、`mousePressed`、`keyPressed`，并暴露浏览器控制台钩子 `retryFailedAssets()`。
 
 > 注意：不要调整 `index.html` 中四个 `<script>` 的顺序。模块通过 `SketchConfig` / `SketchAssets` / `SketchApp` 全局命名空间协作，缺少依赖时会抛出明确错误并在控制台提示。
 
