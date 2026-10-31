@@ -58,7 +58,7 @@
    - 状态与工具：`getState()` / `getSceneState()` / `getLoadState()` / `retryFailedAssets()` / `reset()`
 7. `sketch.js`（根目录薄入口）把 `SketchApp` 的生命周期转发为 p5 全局函数 `preload`、`setup`、`draw`、`mouseMoved`、`mousePressed`、`keyPressed`，并暴露浏览器控制台钩子 `retryFailedAssets()`。
 
-> 注意：不要调整 `index.html` 中四个 `<script>` 的顺序。模块通过 `SketchConfig` / `SketchAssets` / `SketchApp` 全局命名空间协作，缺少依赖时会抛出明确错误并在控制台提示。
+> 注意：不要调整 `index.html` 中 `<script>` 的顺序（`config → assets → loader → errors → ui/errorOverlay → sketch → sketch.js`）。模块通过 `SketchConfig` / `SketchAssets` / `SketchLoader` / `SketchErrors` / `SketchApp` 全局命名空间协作，缺少依赖时会抛出明确错误并在控制台提示。
 
 ## 运行方式
 
