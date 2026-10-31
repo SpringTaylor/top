@@ -60,7 +60,7 @@
 
 > 注意：不要调整 `index.html` 中 `<script>` 的顺序（`config → assets → loader → errors → ui/errorOverlay → sketch → sketch.js`）。模块通过 `SketchConfig` / `SketchAssets` / `SketchLoader` / `SketchErrors` / `SketchApp` 全局命名空间协作，缺少依赖时会抛出明确错误并在控制台提示。
 
-## 运行方式
+更详细的依赖关系、状态机流转与错误处理管线见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
 
 素材通过 p5 的 `loadImage` / `createVideo` 以 HTTP 方式加载，直接双击 `index.html`（`file://`）可能因跨域限制失败，请用本地静态服务器：
 
