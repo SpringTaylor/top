@@ -62,7 +62,9 @@
 
 更详细的依赖关系、状态机流转与错误处理管线见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
 
-素材通过 p5 的 `loadImage` / `createVideo` 以 HTTP 方式加载，直接双击 `index.html`（`file://`）可能因跨域限制失败，请用本地静态服务器：
+## 本地运行
+
+素材通过 p5 的 `loadImage` / `createVideo` 以 HTTP 方式加载，直接双击 `index.html`（`file://`）会因跨域或路径限制失败，请使用本地静态服务器：
 
 ```bash
 # 任选其一
