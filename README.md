@@ -73,7 +73,7 @@ python -m http.server 8000
 npx serve .
 ```
 
-然后访问 <http://localhost:8000/>。
+然后访问 <http://localhost:8000/>。页面需要联网从 CDN 加载 p5.js；离线部署方式见[故障排查](docs/TROUBLESHOOTING.md#离线运行)。
 
 ## 交互说明
 
