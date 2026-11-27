@@ -116,7 +116,7 @@ npx serve .
 ## 调整配置
 
 - **新增/修改热点**：在 `src/config.js` 的 `HOTSPOTS` 中增删条目，填写 `id`、`x`、`y`、`hoverImageKey`、`activeImageKey`、`videoKey`、`videoBox` 与 `videoFit`（`aspect` 保持比例居中，`stretch` 拉伸铺满）。
-- **替换素材**：把新文件放到仓库根目录，更新 `IMAGES` / `VIDEOS` 中对应的文件名即可，无需改动绘制逻辑。
+- **替换素材**：把新文件放到仓库根目录（或 `assetBasePath` 指定目录），更新 `IMAGES` / `VIDEOS` 中对应的文件名即可，无需改动绘制逻辑；改动后运行 `SketchConfig.validate()` 或 `npm test` 检查一致性。
 - **调整节奏**：修改 `sessionFrames`（总帧数）、`fadeStep`（淡入速度）、`hotspotRadius`（命中半径）。
 - **调整进度条/眼睛**：修改 `progressBar` / `eyes` 配置；进度条轨迹由 `computeProgressVertices` 按画布尺寸自动计算。
 
