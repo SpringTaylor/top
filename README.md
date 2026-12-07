@@ -119,6 +119,8 @@ npx serve .
 - **替换素材**：把新文件放到仓库根目录（或 `assetBasePath` 指定目录），更新 `IMAGES` / `VIDEOS` 中对应的文件名即可，无需改动绘制逻辑；改动后运行 `SketchConfig.validate()` 或 `npm test` 检查一致性。
 - **调整节奏**：修改 `sessionFrames`（总帧数）、`fadeStep`（淡入速度）、`hotspotRadius`（命中半径）。
 - **调整进度条/眼睛**：修改 `progressBar` / `eyes` 配置；进度条轨迹由 `computeProgressVertices` 按画布尺寸自动计算。
+- **调整键位**：修改 `KEYS`；配置校验会拒绝空绑定或重复绑定。
+- **错误日志上限**：调用 `SketchErrors.configure({ maxRecords: 50 })`，默认保留最近 100 条。
 
 ## 测试
 
