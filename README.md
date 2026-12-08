@@ -132,7 +132,7 @@ node --test test/config.test.mjs          # 只跑单个测试文件
 node --test --test-name-pattern="retry"   # 只跑匹配名称的用例
 ```
 
-测试覆盖：
+当前共 86 个用例：
 
 - `test/config.test.mjs`：配置完整性（热点坐标在画布内、素材 key 存在、视频框不越界、id 唯一等）
 - `test/assets.test.mjs`：素材批量加载、缺失 API 降级、未知 key 返回 `null`、播放状态互斥切换
