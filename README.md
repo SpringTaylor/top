@@ -128,6 +128,8 @@ npx serve .
 
 ```bash
 npm test                 # 等价于 node --test
+node --test test/config.test.mjs          # 只跑单个测试文件
+node --test --test-name-pattern="retry"   # 只跑匹配名称的用例
 ```
 
 测试覆盖：
