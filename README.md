@@ -134,8 +134,11 @@ node --test --test-name-pattern="retry"   # 只跑匹配名称的用例
 
 当前共 86 个用例：
 
-- `test/config.test.mjs`：配置完整性（热点坐标在画布内、素材 key 存在、视频框不越界、id 唯一等）
-- `test/assets.test.mjs`：素材批量加载、缺失 API 降级、未知 key 返回 `null`、播放状态互斥切换
+- `test/config.test.mjs`：配置完整性（热点坐标在画布内、素材 key 存在、视频框不越界、id 唯一、枚举与键位冻结、`validate()` 报错信息）
+- `test/assets.test.mjs`：素材批量加载、缺失 API 降级、未知 key 返回 `null`、路径解析与播放状态互斥切换
+- `test/errors.test.mjs`：错误规范化、环形缓冲、控制台输出与静音、订阅者容错、全局异常捕获
+- `test/loader.test.mjs`：清单校验、同步/异步回调、失败聚合、占位符、单条与批量重试、视频元素错误监听
+- `test/error-overlay.test.mjs`：浮层 DOM 创建、消息与详情渲染、重试/关闭交互、无 DOM 环境降级
 - `test/sketch.test.mjs`：热点命中、等比适配、进度条路径等纯函数
 - `test/sketch-lifecycle.test.mjs`：基于假 p5 的完整生命周期（悬停/点击/淡入/进度/弹窗/重置）
 
