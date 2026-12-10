@@ -140,7 +140,18 @@ node --test --test-name-pattern="retry"   # 只跑匹配名称的用例
 - `test/loader.test.mjs`：清单校验、同步/异步回调、失败聚合、占位符、单条与批量重试、视频元素错误监听
 - `test/error-overlay.test.mjs`：浮层 DOM 创建、消息与详情渲染、重试/关闭交互、无 DOM 环境降级
 - `test/sketch.test.mjs`：热点命中、等比适配、进度条路径等纯函数
-- `test/sketch-lifecycle.test.mjs`：基于假 p5 的完整生命周期（悬停/点击/淡入/进度/弹窗/重置）
+- `test/sketch-lifecycle.test.mjs`：基于假 p5 的完整生命周期（悬停/点击/键盘/淡入/进度/弹窗/重置）
+- `test/helpers/*.mjs`：假 p5 对象与最小 DOM 桩，仅供测试复用
+
+## 故障排查
+
+常见问题（页面空白、素材 404、视频不播放、CDN 被拦截、`file://` 打开失败等）及排查步骤见 [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md)。
+
+快速自检：
+
+1. 打开浏览器开发者工具 Console，查看是否有 `[sketch]`、`[loader]` 或 `[errors]` 前缀的日志。
+2. 在 Console 执行 `SketchLoader.getLoadState()` 查看 `status`、`counts` 与 `errors`。
+3. 确认通过 `http://localhost:8000/` 访问，且 `src/` 下所有脚本均返回 200。
 
 ## 兼容性
 
