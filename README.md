@@ -155,5 +155,10 @@ node --test --test-name-pattern="retry"   # 只跑匹配名称的用例
 
 ## 兼容性
 
-- 浏览器：支持 ES2015+ 的现代浏览器（使用原生 `Set`、`Number.isFinite`、对象展开等）。
-- p5.js 通过 CDN 引入 `1.11.1`，离线运行时请自行下载到仓库并修改 `index.html` 的引用。
+- 浏览器：支持 ES2018+ 的现代浏览器（使用对象展开、`Set`、`Number.isFinite`、`Object.freeze` 等）。
+- p5.js 通过 CDN 引入 `1.11.1`，离线运行时请自行下载到仓库并修改 `index.html` 的引用（详见 [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md#离线运行)）。
+- Node.js：仅用于运行单元测试，不参与浏览器渲染。
+
+## 变更记录
+
+版本历史与每个里程碑的变更详见 [`CHANGELOG.md`](CHANGELOG.md)。
